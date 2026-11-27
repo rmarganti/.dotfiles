@@ -76,6 +76,12 @@ async function send(api, terminal, text) {
   if (r.code !== 0) throw new Error(`hc send ${terminal}: ${r.stderr || r.stdout}`);
 }
 
+async function releaseGate(api, terminal) {
+  // The wrapper only needs Enter. `hc send` uses the slower paste-and-submit path.
+  const r = await api.hc(["keys", terminal, "enter"]);
+  if (r.code !== 0) throw new Error(`hc keys ${terminal}: ${r.stderr || r.stdout}`);
+}
+
 async function split(api, fromPane, plan, gated = false) {
   return api.do("pane.split", {
     direction: plan.direction || "right",
@@ -121,7 +127,7 @@ async function layoutTab(api, root, tab) {
       from = pane.pane;
     }
   }
-  await Promise.all(made.map((pane) => send(api, pane.terminal, "")));
+  await Promise.all(made.map((pane) => releaseGate(api, pane.terminal)));
   if (first?.command) await send(api, root.terminal, typedCommand(first.command, first.commandMode));
   if (rest.length) await api.do("pane.focus", { pane: root.pane });
 }
@@ -174,7 +180,7 @@ export async function execute(api, action) {
         await namePane(api, made.pane, action.pane);
         await api.do("pane.focus", { pane: made.pane });
       } finally {
-        if (gated) await send(api, made.terminal, "");
+        if (gated) await releaseGate(api, made.terminal);
       }
       return made;
     }

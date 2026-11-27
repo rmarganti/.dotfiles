@@ -91,12 +91,14 @@ test("nothing in a tab runs until every pane exists", async () => {
   await execute(api, { type: "create-tab", space: "s0", tab: { cwd: "/w", panes } });
   const order = names(api.calls);
   const lastSplit = order.lastIndexOf("pane.split");
-  const firstSend = order.indexOf("hc send");
-  assert.ok(firstSend > lastSplit, "commands start only after the last split");
+  const firstRelease = order.indexOf("hc keys");
+  assert.ok(firstRelease > lastSplit, "commands start only after the last split");
   const splitArgs = api.calls.filter((c) => c[1] === "pane.split").map((c) => c[2].argv[2]);
   assert.ok(splitArgs.every((script) => script.includes("read -r _;")), "split panes are gated");
-  const sends = api.calls.filter((c) => c[0] === "hc" && c[1] === "send").map((c) => c.slice(2));
-  assert.deepEqual(sends, [["t4", ""], ["t6", ""], ["t2", "root && exit"]], "gates open, then the root's command is typed");
+  const input = api.calls.filter((c) => c[0] === "hc");
+  assert.deepEqual(input, [
+    ["hc", "keys", "t4", "enter"], ["hc", "keys", "t6", "enter"], ["hc", "send", "t2", "root && exit"],
+  ], "gates open with Enter, then the root's command is typed");
 });
 
 test("split-pane splits the source pane with an argv and focuses it", async () => {
@@ -112,8 +114,9 @@ test("split-pane splits the source pane with an argv and focuses it", async () =
 test("a named standalone pane is renamed before its command starts", async () => {
   const api = fakeApi();
   const made = await execute(api, { type: "split-pane", fromPane: "p0", pane: { cwd: "/w", name: "tests", command: "true" } });
-  assert.deepEqual(names(api.calls), ["pane.split", "pane.rename", "pane.focus", "hc send"]);
+  assert.deepEqual(names(api.calls), ["pane.split", "pane.rename", "pane.focus", "hc keys"]);
   assert.deepEqual(api.calls[1][2], { pane: made.pane, name: "tests" });
+  assert.deepEqual(api.calls[3], ["hc", "keys", made.terminal, "enter"]);
   assert.match(api.calls[0][2].argv[2], /read -r _;/);
 });
 
@@ -125,7 +128,7 @@ test("create-tab types the root command and splits the rest in a balanced tree",
   // root p? shows a; split root → c (right half), root → b, c's pane → d: four equal quarters, in order
   const rootPane = api.calls.find((c) => c[1] === "tab.new") && "p3";
   assert.deepEqual(splits, [[rootPane, "cmd-c"], [rootPane, "cmd-b"], ["p5", "cmd-d"]]);
-  const renames = api.calls.slice(0, names(api.calls).indexOf("hc send")).filter((c) => c[1] === "pane.rename");
+  const renames = api.calls.slice(0, names(api.calls).indexOf("hc keys")).filter((c) => c[1] === "pane.rename");
   assert.deepEqual(renames.map((c) => c[2]), [
     { pane: "p3", name: "a" }, { pane: "p5", name: "c" }, { pane: "p7", name: "b" }, { pane: "p9", name: "d" },
   ]);

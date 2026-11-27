@@ -139,9 +139,9 @@ test("launches a real workspace, tab layout, split and background job", { skip: 
   assert.equal(again.existed, true);
   assert.equal((await ls()).spaces.length, spacesBefore);
 
-  // 3. A top-level pane splits the source pane, in its own folder, and gets focus.
+  // 3. A named top-level pane is focused and its command runs after the gate opens.
   const source = grid.terminals[0].pane;
-  const split = await execute(api, { type: "split-pane", fromPane: source, pane: { cwd: path.join(dir, "d"), command: mark("split"), commandMode: "keep-shell", direction: "down" } });
+  const split = await execute(api, { type: "split-pane", fromPane: source, pane: { cwd: path.join(dir, "d"), name: "named split", command: mark("split"), commandMode: "keep-shell", direction: "down" } });
   await waitFor(() => exists("split"), "the split's marker");
   assert.equal(read("split"), path.join(dir, "d"));
   const status = JSON.parse((await cli("herdr-app", ["status"])).stdout);
