@@ -104,14 +104,56 @@ If a note contains credentials, tokens, private keys, passwords, or other sensit
 
 ---
 
-## 3. Vault Search Reference
+## 3. Update Daily Diary
+
+Use when creating or updating a daily diary entry (`<vault>/diary/YYYY-MM-DD.md`), whether from GitHub activity, manual notes, or both.
+
+### Step 1: Discover vault & resolve date
+
+1. Read `~/.config/dev-common.json` and select the appropriate vault (usually `work` unless specified).
+2. Resolve the target date as `YYYY-MM-DD` (default to today in local time).
+
+### Step 2: Gather GitHub activity (when relevant)
+
+If the update should include committed/pushed GitHub work, run the single activity script:
+
+```bash
+python3 ~/.agents/skills/obsidian-notes/scripts/gh-day-activity.py <YYYY-MM-DD>
+```
+
+- The script uses `gh` to fetch only your own authored commits, PRs, and releases for that day (no reviews or comments), grouped by repository.
+- Skip this step if the user is only asking to add a specific manual/non-GitHub note.
+- Respect any focus or filtering instructions from the user's prompt (e.g., specific repos or projects).
+
+### Step 3: Read or create the diary file
+
+Check `<vault-path>/diary/YYYY-MM-DD.md`:
+
+- **If it does not exist**: create it using the diary template in [conventions.md](conventions.md#diary-notes).
+- **If it exists**: read it carefully and **preserve all existing manual sections and bullets untouched**.
+
+### Step 4: Synthesize and merge entries
+
+- Treat `gh-day-activity.py` output as **raw source context only** — never paste its headings, commit lists, branch names, or raw titles directly into the diary.
+- Group items under `## <Project Name>` headings (reuse existing headings in the file when they match; use human project names rather than `org/repo` slugs or `## GitHub Activity` wrappers; unpack monorepo prefixes like `[kiwi]` into `## Kiwi`; use `## Various` for cross-cutting/misc work).
+- Write plain, human-readable one-liners summarizing what was worked on. Collapse related PRs/commits into a single bullet where natural, and drop specific commits/SHAs altogether.
+- Attach simple inline PR links (`[#123](url)`) when helpful.
+- Merge any manual items requested by the user into the appropriate section without clobbering existing content.
+
+### Step 5: Skip the Improvement Pass
+
+Diary notes are atomic — do **not** run the Improvement Pass (no vault links, no backlink checks, no tag changes beyond `daily-notes`, and no `index.md` updates).
+
+---
+
+## 4. Vault Search Reference
 
 Use whenever you need to find existing content before writing.
 
-| Goal                          | Command                                                                        |
+| Goal | Command |
 | ----------------------------- | ------------------------------------------------------------------------------ | ------------------ |
-| Full-text search              | `rg "<term>" "<vault-path>" --glob="\*.md" -l                                  | grep -v '/diary/'` |
+| Full-text search | `rg "<term>" "<vault-path>" --glob="\*.md" -l                                  | grep -v '/diary/'` |
 | List all tags (sorted by use) | `python3 ~/.agents/skills/obsidian-notes/scripts/vault-tags.py "<vault-path>"` |
-| Find backlinks to a note      | `rg "<filename>" "<vault-path>" --glob="\*.md" -l                              | grep -v '/diary/'` |
-| List all notes                | `fd --extension md . "<vault-path>"`                                           |
-| List folder contents          | `ls "<vault-path>/<folder>/"`                                                  |
+| Find backlinks to a note | `rg "<filename>" "<vault-path>" --glob="\*.md" -l                              | grep -v '/diary/'` |
+| List all notes | `fd --extension md . "<vault-path>"` |
+| List folder contents | `ls "<vault-path>/<folder>/"` |

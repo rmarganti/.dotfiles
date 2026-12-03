@@ -111,3 +111,56 @@ Common patterns:
 - **Topic**: `typescript`, `postgres`, `fastly`, `terraform`
 - **Domain**: `work`, `personal`, `infrastructure`, `frontend`
 - **Type**: `cheatsheet`, `reference`, `wip`, `index`
+
+## Diary Notes
+
+Daily diary notes live under `<vault>/diary/` and follow their own conventions, separate from regular topic notes.
+
+- **Filename**: `YYYY-MM-DD.md` (exempt from the kebab-case rule)
+- **Template** (use these exact frontmatter keys — `id`, `aliases`, `tags` — not `date`):
+
+```markdown
+---
+id: "YYYY-MM-DD"
+aliases:
+  - Month DD, YYYY
+tags:
+  - daily-notes
+---
+
+# Month DD, YYYY
+
+## Project Name
+
+- Plain, human-readable one-liner about what was worked on ([#123](https://github.com/...))
+```
+
+- Use zero-padded day numbers in `aliases` and the `#` heading (e.g., `December 01, 2026`).
+- Group bullets under `## <Project Name>` headings (use human project names like `## Kiwi` or `## Adapt`, not raw `org/repo` slugs or `## GitHub Activity` wrappers; unpack monorepo prefixes like `[kiwi]` into `## Kiwi`; use `## Various` for cross-cutting or miscellaneous items).
+- Write **human-readable one-liners** about what was worked on, combining related PRs/commits into a single concise sentence where natural, with simple inline PR links (`[#123](url)`).
+- **Never** include commit SHAs, branch names, `Commits (...)` sub-lists, raw Jira-key commit dumps, or copy-pasted script output.
+- **Atomic**: diary notes are standalone. Do **not** link into vault project notes, do **not** add diary files to `index.md`, and do **not** add extra tags beyond `daily-notes`.
+
+**Good:**
+
+```markdown
+## Kiwi
+
+- Improved article logging (abandoned draft deletes, renames, deletions, indexing typo) and stopped logging raw JWTs ([#1881](https://github.com/org/repo/pull/1881), [#1882](https://github.com/org/repo/pull/1882), [#1883](https://github.com/org/repo/pull/1883), [#1886](https://github.com/org/repo/pull/1886), [#1887](https://github.com/org/repo/pull/1887))
+- Preserved `articles.updated_at` when clearing `preNotificationVersionId` ([#1884](https://github.com/org/repo/pull/1884))
+
+## Adapt
+
+- Ensured deleted campaign names remain unique ([#651](https://github.com/org/repo/pull/651))
+```
+
+**Avoid:**
+
+```markdown
+## GitHub Activity (`org`)
+
+### org/dmp-monorepo
+- **PRs opened**: #1881, #1882, #1883
+- **Commits (`default`)**:
+  - `90cb3e9` [kiwi] PROJ-123: log article metadata (#1881)
+```

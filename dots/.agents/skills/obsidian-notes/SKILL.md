@@ -43,6 +43,9 @@ python3 ~/.agents/skills/obsidian-notes/scripts/vault-tags.py "<vault-path>"
 
 # Find notes that link to a given file (backlinks)
 rg "<filename>" "<vault-path>" --glob="*.md" -l
+
+# Summarize your own GitHub commits, PRs, and releases for a day (for daily diary)
+python3 ~/.agents/skills/obsidian-notes/scripts/gh-day-activity.py [YYYY-MM-DD]
 ```
 
 See [workflows.md](references/workflows.md) for full usage in context.
@@ -52,14 +55,15 @@ See [workflows.md](references/workflows.md) for full usage in context.
 - **GitHub-flavored markdown only** — no `[[wikilinks]]`, no Obsidian-specific syntax
 - **Standard relative links**: `[label](../relative/path.md)`
 - **Search non-diary notes first** and prefer focused notes over catch-all files
-- **Every file write triggers an improvement pass** — links, tags, and index.md
+- **Every non-diary file write triggers an improvement pass** — links, tags, and index.md
+- **Diary notes are atomic** — standalone daily logs under `diary/YYYY-MM-DD.md` with no vault links, extra tags, or `index.md` updates
 - **Ask before splitting** catch-all notes; create focused new files for new content going forward
 - **One topic per file** — enforce going forward, not retroactively without permission
 - **Avoid duplicating sensitive content** (credentials, secrets, tokens, internal values); prefer summarizing and linking instead of copying
 
 ## Reference
 
-| Topic                                                 | File                                        |
-| ----------------------------------------------------- | ------------------------------------------- |
-| Frontmatter, filenames, folder structure, links, tags | [conventions.md](references/conventions.md) |
-| Add note, improvement pass, vault search              | [workflows.md](references/workflows.md)     |
+| Topic                                                              | File                                        |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| Frontmatter, filenames, folder structure, links, tags, diary notes | [conventions.md](references/conventions.md) |
+| Add note, improvement pass, daily diary, vault search              | [workflows.md](references/workflows.md)     |
