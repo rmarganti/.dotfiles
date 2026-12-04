@@ -3,6 +3,8 @@
 <style>
   svg { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
   .bg { fill: #f6f7f9; }
+  .orbit-ink { stop-color: #7e8fa6; }
+  .orbit-soft { stop-color: #f6f7f9; }
   .title { fill: #1f2328; font-size: 18px; font-weight: 600; }
   .subtitle { fill: #6b7280; font-size: 12px; }
   .cap { fill: #ffffff; stroke: #c8cdd5; stroke-width: 1; }
@@ -23,6 +25,7 @@
   .legend { fill: #6b7280; font-size: 11px; }
   @media (prefers-color-scheme: dark) {
     .bg { fill: #16181d; }
+    .orbit-soft { stop-color: #16181d; }
     .title { fill: #e6e8eb; }
     .subtitle, .hold, .legend { fill: #8b929c; }
     .cap { fill: #23262d; stroke: #3a3f48; }
