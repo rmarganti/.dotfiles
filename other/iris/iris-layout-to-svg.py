@@ -400,6 +400,8 @@ COL_GAP = 4 * U  # wider than the split's three-unit gap between finger keys
 STYLE = """
   svg { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
   .bg { fill: #f6f7f9; }
+  .orbit-ink { stop-color: #7e8fa6; }
+  .orbit-soft { stop-color: #f6f7f9; }
   .title { fill: #1f2328; font-size: 18px; font-weight: 600; }
   .subtitle { fill: #6b7280; font-size: 12px; }
   .cap { fill: #ffffff; stroke: #c8cdd5; stroke-width: 1; }
@@ -422,6 +424,7 @@ STYLE = """
 
 DARK_STYLE = """
     .bg { fill: #16181d; }
+    .orbit-soft { stop-color: #16181d; }
     .title { fill: #e6e8eb; }
     .subtitle, .hold, .legend { fill: #8b929c; }
     .cap { fill: #23262d; stroke: #3a3f48; }
@@ -502,6 +505,47 @@ def holders(layers: list[list[str]], target: int) -> list[list[int]]:
     return ways
 
 
+def wallpaper_background(canvas: tuple[int, int]) -> str:
+    """Scale the approved orbital artwork from its 3440×1440 design canvas.
+
+    The line gradient fades inward without disappearing. Separate overlays
+    soften detail behind the layouts and darken the perimeter, not the keys.
+    """
+    cw, ch = canvas
+    out = [f'<g transform="scale({cw / 3440} {ch / 1440})" aria-hidden="true">',
+           '<defs>',
+           '<radialGradient id="line-fade" gradientUnits="userSpaceOnUse" '
+           'cx="0" cy="0" r="1" gradientTransform="translate(1720 720) scale(1720 720)">']
+    for offset, opacity in [(0, 0.06), (0.35, 0.085), (0.7, 0.16), (1, 0.22)]:
+        out.append(f'<stop class="orbit-ink" offset="{offset}" stop-opacity="{opacity}"/>')
+    out += ['</radialGradient>',
+            '<radialGradient id="orbit-soft">'
+            '<stop class="orbit-soft" offset="45%" stop-opacity="0.85"/>'
+            '<stop class="orbit-soft" offset="100%" stop-opacity="0"/>'
+            '</radialGradient>',
+            '<radialGradient id="orbit-vignette" r="70%">'
+            '<stop offset="30%" stop-color="#000" stop-opacity="0"/>'
+            '<stop offset="100%" stop-color="#000" stop-opacity="0.32"/>'
+            '</radialGradient></defs>',
+            '<g fill="none" stroke="url(#line-fade)" stroke-width="1.3">']
+    for radius in range(80, 5200, 78):
+        points = []
+        for step in range(241):
+            angle = step * math.tau / 240
+            x = radius * math.cos(angle)
+            y = radius * 0.57 * math.sin(angle)
+            px = 1720 + x + 150 * math.sin(y / 360) + 55 * math.sin(y / 150)
+            py = 720 + y + 110 * math.sin(x / 560)
+            points.append(f'{px:.1f},{py:.1f}')
+        out.append('<path d="M' + ' L'.join(points) + ' Z"/>')
+    out.append('</g>')
+    for x in (940, 2500):
+        for y in (420, 1030):
+            out.append(f'<ellipse cx="{x}" cy="{y}" rx="720" ry="340" fill="url(#orbit-soft)"/>')
+    out += ['<rect width="3440" height="1440" fill="url(#orbit-vignette)"/>', '</g>']
+    return '\n'.join(out)
+
+
 def render(layout: dict, layer_names: list[str], columns: int = 1,
            canvas: tuple[int, int] | None = None, theme: str = "auto") -> str:
     """Draw every layer in a grid `columns` wide.
@@ -548,7 +592,7 @@ def render(layout: dict, layer_names: list[str], columns: int = 1,
         f'<svg xmlns="http://www.w3.org/2000/svg" {frame[0]}>',
         f"<title>{escape(title)}</title>",
         f"<style>{style_for(theme)}</style>",
-        frame[1],
+        frame[1] + (wallpaper_background(canvas) if canvas else ""),
         frame[2],
     ]
 

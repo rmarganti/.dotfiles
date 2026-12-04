@@ -9,6 +9,10 @@ My layout for a Keebio Iris Rev. 6.x, configured through VIA.
 | `iris-wallpaper-dark-3440x1440.png` | The same, as a desktop wallpaper: `./iris-make-wallpaper.sh [--set]` |
 | `CHANGELOG.md` | What changed in the layout, and when. |
 
+Wallpaper renders include warped orbital lines that fade toward the center without disappearing, plus a soft edge vignette. The standalone layout SVG keeps its plain background. Multi-column wallpapers balance the outside margins with the center gutter.
+
+Regenerate the default wallpaper with `./iris-make-wallpaper.sh -s 3440x1440`; add `--set` to apply it to the desktop. Run renderer checks from the repository root with `python3 -m unittest discover -s other/iris -p 'test_*.py'`.
+
 ## Firmware
 
 The board runs `rev6b` firmware: current QMK's `keebio/iris/rev6` target built
