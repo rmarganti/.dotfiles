@@ -1,6 +1,6 @@
 # Iris background studies
 
-Eight background treatments for the 3440×1440 wallpaper. These are review artifacts, not changes to the default renderer or desktop background. All three preserve the approved layout spacing, key colors, and labels.
+Nine background treatments for the 3440×1440 wallpaper. These are review artifacts, not changes to the default renderer or desktop background. All three preserve the approved layout spacing, key colors, and labels.
 
 Compare at native resolution: the dot texture is intentionally faint and can disappear in scaled previews.
 
@@ -60,8 +60,14 @@ A single family of rings flows across the entire canvas, with a smooth spatial w
 
 ![Warped orbits](08-warped-orbits.png)
 
+## 9. Center-faded warped orbits
+
+Keep #8's geometry and background vignette, but fade the linework toward the middle. An elliptical radial gradient changes stroke opacity from 6% at the center to 22% at the edges, never reaching zero. The existing softening behind the layouts remains unchanged.
+
+![Center-faded warped orbits](09-center-faded-orbits.png)
+
 ## Review
 
 The vignette was the favorite from the first round, followed by the orbital arcs from the second. The third round explores extending that geometry into the empty corners: expanded orbits add complexity, while warped orbits favor continuous flow. All geometric treatments fade behind the layouts to reduce competition with the legends.
 
-Still to decide: which orbital treatment to keep and how visible it should be on the actual desktop.
+Warped orbits (#8) is the current direction. #9 explores a quieter center without removing the linework entirely. Still to decide: the final fade strength on the actual desktop.
