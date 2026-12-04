@@ -1,6 +1,6 @@
 # Iris background studies
 
-Six background treatments for the 3440×1440 wallpaper. These are review artifacts, not changes to the default renderer or desktop background. All three preserve the approved layout spacing, key colors, and labels.
+Eight background treatments for the 3440×1440 wallpaper. These are review artifacts, not changes to the default renderer or desktop background. All three preserve the approved layout spacing, key colors, and labels.
 
 Compare at native resolution: the dot texture is intentionally faint and can disappear in scaled previews.
 
@@ -48,8 +48,20 @@ An irregular triangular mesh with faintly shaded faces. Larger shapes make this 
 
 ![Faceted wireframe](06-faceted-wireframe.png)
 
+## 7. Expanded orbits + vignette
+
+Extend the original three ellipse families beyond the canvas and add smaller inner rings. This fills the corner gaps while creating more intersections across the background. Ring spacing is wider to limit the added density.
+
+![Expanded orbits](07-expanded-orbits.png)
+
+## 8. Warped orbits + vignette
+
+A single family of rings flows across the entire canvas, with a smooth spatial warp instead of intersecting orbit families. This fills the corners while keeping a calmer, more continuous pattern.
+
+![Warped orbits](08-warped-orbits.png)
+
 ## Review
 
-The vignette is the current favorite from the first round. The second round keeps it and explores more expressive geometry without changing the keys or labels. All three geometric treatments fade behind the layouts to reduce competition with the legends.
+The vignette was the favorite from the first round, followed by the orbital arcs from the second. The third round explores extending that geometry into the empty corners: expanded orbits add complexity, while warped orbits favor continuous flow. All geometric treatments fade behind the layouts to reduce competition with the legends.
 
-Still to decide: which geometry, if any, to keep and how visible it should be on the actual desktop.
+Still to decide: which orbital treatment to keep and how visible it should be on the actual desktop.
