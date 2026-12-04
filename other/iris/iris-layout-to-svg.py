@@ -394,7 +394,8 @@ GAP = 3  # px between keycaps
 PAD = 24
 TITLE_H = 40
 PANEL_GAP = 28
-COL_GAP = 72  # px between side-by-side layers
+HALF_SHIFT = 1.0  # key units to bring the right half inward from the VIA layout
+COL_GAP = 4 * U  # wider than the split's three-unit gap between finger keys
 
 STYLE = """
   svg { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
@@ -509,6 +510,12 @@ def render(layout: dict, layer_names: list[str], columns: int = 1,
     exact pixel size (e.g. a desktop wallpaper).
     """
     keys = parse_kle(KLE)
+    # Move the entire right half, including rotation origins, so the thumb
+    # cluster keeps its shape. Leave the source VIA geometry untouched.
+    for idx, key in keys.items():
+        if idx >= 5 * COLS:
+            key.x -= HALF_SHIFT
+            key.rx -= HALF_SHIFT
     layers: list[list[str]] = layout["layers"]
     macros: list[str] = layout.get("macros", [])
 
@@ -520,7 +527,9 @@ def render(layout: dict, layer_names: list[str], columns: int = 1,
     panel_h = TITLE_H + board_h
     rows = math.ceil(len(layers) / columns)
 
-    width = PAD * 2 + columns * board_w + (columns - 1) * COL_GAP
+    # Wallpapers balance the outside margins with the column gutter.
+    side_pad = COL_GAP if canvas and columns > 1 else PAD
+    width = side_pad * 2 + columns * board_w + (columns - 1) * COL_GAP
     height = PAD + rows * (panel_h + PANEL_GAP) + 20 + PAD
     title = layout.get("name", "Keyboard layout")
 
@@ -546,7 +555,7 @@ def render(layout: dict, layer_names: list[str], columns: int = 1,
     base_labels = [label_for(c, layer_names, macros) for c in layers[0]]
     for li, layer in enumerate(layers):
         top = PAD + (li // columns) * (panel_h + PANEL_GAP)
-        left = PAD + (li % columns) * (board_w + COL_GAP)
+        left = side_pad + (li % columns) * (board_w + COL_GAP)
         name = layer_names[li] if li < len(layer_names) else f"Layer {li}"
         ways = holders(layers, li) if li else []
         held = {i for way in ways for i in way}
@@ -582,7 +591,7 @@ def render(layout: dict, layer_names: list[str], columns: int = 1,
 
     legend_y = height - PAD
     out.append(
-        f'<text class="legend" x="{PAD}" y="{legend_y:.0f}">'
+        f'<text class="legend" x="{side_pad}" y="{legend_y:.0f}">'
         "Small text = action when held  ·  dashed = falls through to base  ·  "
         "orange = key holding this layer  ·  green = shortcut / combo  ·  blue = modifier</text>"
     )
