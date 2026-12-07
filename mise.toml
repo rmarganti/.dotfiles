@@ -88,6 +88,7 @@ dotfiles.default_mode = "symlink"
 "~/.config/nvim" = {}
 "~/.config/phpactor" = {}
 "~/.config/rex/init.lua" = {}
+"~/.config/rex/launchables" = {}
 "~/.config/starship.toml" = {}
 "~/.config/television" = {}
 "~/.config/zed" = {}
@@ -95,8 +96,21 @@ dotfiles.default_mode = "symlink"
 "~/.gitignore.global" = {}
 "~/.local/bin/herdr-sort-workspaces" = {}
 "~/.local/bin/ralph" = {}
+"~/.local/share/launchables" = {}
 "~/.pi" = {}
 "~/.plannotator/config.json" = {}
+
+[tasks.launchables-sync]
+description = "Copy shared launchables modules into Herder's sandbox"
+run = "node utils/sync-launchables.mjs"
+
+[tasks.launchables-check]
+description = "Check shared launchables, Herder copies, and the Rex adapter"
+run = '''
+node utils/sync-launchables.mjs --check
+node --test dots/.local/share/launchables/test/*.test.js dots/.config/herdr-app/mods/launchables/test/*.test.js dots/.config/rex/launchables/test/*.test.js
+rex config check dots/.config/rex/init.lua
+'''
 
 [tasks.herdr-gitview-install]
 description = "Install the pinned upstream Gitview trial (preserves Herdr symlinks and keys)"

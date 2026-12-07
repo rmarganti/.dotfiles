@@ -1,3 +1,4 @@
+// Generated from dots/.local/share/launchables; run mise run launchables-sync.
 // POSIX path helpers. Mods have no `node:path`, and launch folders may live on
 // another machine, so these never touch the filesystem.
 

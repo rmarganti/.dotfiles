@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { discoverConfig, discoverZoxide } from "../lib/discover.js";
+import { discoverConfig, discoverZoxide } from "../discover.js";
 
 function fakeIo(files, execs = {}) {
   return {

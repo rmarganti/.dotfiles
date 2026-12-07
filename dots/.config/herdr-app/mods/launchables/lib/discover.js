@@ -1,3 +1,4 @@
+// Generated from dots/.local/share/launchables; run mise run launchables-sync.
 // Reads what the picker offers from the focused space's machine: the global
 // and nearest project `.launchables.json`, and zoxide's folders. Machine
 // access goes through an injected `io` (herdr's in the mod, node's in tests):

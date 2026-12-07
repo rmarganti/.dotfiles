@@ -50,6 +50,12 @@ Herdr's mod runtime is slow the first time any code runs: building the rows take
 
 ## Tests
 
+Config, discovery, path, planning, and typed-command code lives in
+`dots/.local/share/launchables`, shared with Rex. Herder rejects imports outside
+the mod directory, so `lib/` contains generated copies. Edit the shared source,
+then run `mise run launchables-sync`; `mise run launchables-check` detects drift
+and runs the shared tests as well as both integrations' tests.
+
 ```sh
 npm test                    # unit tests (node)
 npm run test:integration    # drives the running app in a throwaway space it closes afterwards
