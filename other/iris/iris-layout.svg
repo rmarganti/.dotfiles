@@ -71,7 +71,7 @@
 <g class="k-key"><rect class="cap" x="233.5" y="182.8" width="55.0" height="55.0" rx="7"/><text class="tap" x="261.0" y="210.2" font-size="18">V</text></g>
 <g class="k-key"><rect class="cap" x="291.5" y="190.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="319.0" y="217.5" font-size="18">B</text></g>
 <g class="k-mod"><rect class="cap" x="204.5" y="248.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="232.0" y="275.5" font-size="18">⌘</text></g>
-<g class="k-layer"><rect class="cap" x="262.5" y="255.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="290.0" y="276.8" font-size="15">Num</text><text class="hold" x="290.0" y="303.2">hold</text></g>
+<g class="k-key"><rect class="cap" x="262.5" y="255.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="290.0" y="276.8" font-size="15">Esc</text><text class="hold" x="290.0" y="303.2">Num</text></g>
 <g class="k-key" transform="rotate(30 464 0.0)"><rect class="cap" x="500.3" y="299.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="527.8" y="320.5" font-size="11">Space</text><text class="hold" x="527.8" y="347.0">Nav</text></g>
 <g class="k-mod" transform="rotate(30 464 0.0)"><rect class="cap" x="500.3" y="241.0" width="55.0" height="55.0" rx="7"/><text class="mods" x="527.8" y="256.0">⌃⌥⇧⌘</text><text class="tap" x="527.8" y="274.5" font-size="11">Hyper</text></g>
 <g class="k-key"><rect class="cap" x="813.5" y="23.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="841.0" y="50.8" font-size="18">⌫</text></g>
@@ -99,12 +99,12 @@
 <g class="k-key"><rect class="cap" x="581.5" y="182.8" width="55.0" height="55.0" rx="7"/><text class="tap" x="609.0" y="210.2" font-size="18">M</text></g>
 <g class="k-key"><rect class="cap" x="523.5" y="190.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="551.0" y="217.5" font-size="18">N</text></g>
 <g class="k-key"><rect class="cap" x="610.5" y="248.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="638.0" y="269.5" font-size="18">⌫</text><text class="hold" x="638.0" y="296.0">⌥</text></g>
-<g class="k-layer"><rect class="cap" x="552.5" y="255.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="580.0" y="276.8" font-size="15">Sym</text><text class="hold" x="580.0" y="303.2">hold</text></g>
+<g class="k-key"><rect class="cap" x="552.5" y="255.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="580.0" y="276.8" font-size="18">⌫</text><text class="hold" x="580.0" y="303.2">Sym</text></g>
 <g class="k-key" transform="rotate(-30 406.0 0.0)"><rect class="cap" x="314.7" y="299.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="342.2" y="326.5" font-size="11">Enter</text></g>
 <g class="k-mod" transform="rotate(-30 406.0 0.0)"><rect class="cap" x="314.7" y="241.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="342.2" y="268.5" font-size="18">R⌥</text></g>
 </g>
 <text class="title" x="24.0" y="468.3066720615193">1 · Sym</text>
-<text class="subtitle" x="108.0" y="468.3066720615193">hold the Sym key</text>
+<text class="subtitle" x="108.0" y="468.3066720615193">hold ⌫</text>
 <g transform="translate(24.0 486.3)">
 <g class="k-key"><rect class="cap" x="1.5" y="23.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="29.0" y="50.8" font-size="15">RGB</text></g>
 <g class="k-key"><rect class="cap" x="59.5" y="23.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="87.0" y="50.8" font-size="11">Mode−</text></g>
@@ -164,7 +164,7 @@
 <g class="k-trns" transform="rotate(-30 406.0 0.0)"><rect class="cap" x="314.7" y="241.0" width="55.0" height="55.0" rx="7"/><text class="tap" x="342.2" y="268.5" font-size="18">R⌥</text></g>
 </g>
 <text class="title" x="24.0" y="890.6133441230386">2 · Num</text>
-<text class="subtitle" x="108.0" y="890.6133441230386">hold the Num key</text>
+<text class="subtitle" x="108.0" y="890.6133441230386">hold Esc</text>
 <g transform="translate(24.0 908.6)">
 <g class="k-none"><rect class="cap" x="1.5" y="23.2" width="55.0" height="55.0" rx="7"/></g>
 <g class="k-key"><rect class="cap" x="59.5" y="23.2" width="55.0" height="55.0" rx="7"/><text class="tap" x="87.0" y="50.8" font-size="18">F1</text></g>

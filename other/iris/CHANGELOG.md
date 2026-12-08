@@ -4,6 +4,13 @@ Changes to `iris-layout.json`, newest first. Run `./iris-layout-to-svg.py iris-l
 to refresh `iris-layout.svg`, and `git log -p --follow iris-layout.json` to see the full diff
 for any entry.
 
+## 2026-12-08
+
+- The right inner thumb key (SYM) now taps Backspace, so Backspace no longer
+  needs a pinky stretch or a two-key combination.
+  - Holding Space and tapping it still deletes a word (Opt+Backspace).
+- The left inner thumb key (NUM) now taps Escape.
+
 ## 2026-11-22
 
 - Add media keys to the NAV layer's right number row (hold Space):
