@@ -1,5 +1,8 @@
 # ~/.bashrc -- Interactive shell configuration
 
+# Machine-local environment for interactive and non-interactive shells.
+[ ! -r "$HOME/.local.env.bashrc" ] || . "$HOME/.local.env.bashrc"
+
 # Only proceed if this is an interactive shell
 case $- in
 *i*) ;;
