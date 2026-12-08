@@ -120,6 +120,18 @@ run = "python3 utils/herdr-gitview.py install"
 description = "Remove the Gitview trial and restore the previous Changes content"
 run = "python3 utils/herdr-gitview.py uninstall"
 
+# T3 Code won't load symlinked config files, so its theme is copied instead.
+[tasks.t3-theme-install]
+description = "Copy the Neverforest theme from the repo into T3 Code"
+run = '''
+mkdir -p ~/.t3/userdata/themes
+cp dots/.t3/userdata/themes/neverforest.json ~/.t3/userdata/themes/neverforest.json
+'''
+
+[tasks.t3-theme-pull]
+description = "Copy the Neverforest theme from T3 Code back into the repo"
+run = "cp ~/.t3/userdata/themes/neverforest.json dots/.t3/userdata/themes/neverforest.json"
+
 [tasks.bootstrap]
 run = '''
 mkdir -p ~/.claude/skills ~/.config ~/.local/bin
