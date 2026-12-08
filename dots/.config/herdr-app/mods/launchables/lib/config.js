@@ -1,3 +1,4 @@
+// Generated from dots/.local/share/launchables; run mise run launchables-sync.
 // `.launchables.json` parsing and validation. The schema is shared with the
 // Herdr TUI plugin (dots/.config/herdr/local-plugins/herdr-launchables), so
 // keep the two validators in step.

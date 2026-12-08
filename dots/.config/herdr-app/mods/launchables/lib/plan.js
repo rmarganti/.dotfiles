@@ -1,3 +1,4 @@
+// Generated from dots/.local/share/launchables; run mise run launchables-sync.
 // Turns what discovery found (config entries, Herdr's live spaces and tabs,
 // zoxide folders) into picker rows. Each row carries a provenance-free
 // `action` that lib/launch.js performs. Pure: no Herdr or machine access.

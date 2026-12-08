@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildRows, compileConfigEntry, findMatchingSpace } from "../lib/plan.js";
+import { buildRows, compileConfigEntry, findMatchingSpace } from "../plan.js";
 
 const ctx = { space: "s1", tab: "t1", pane: "p1", machine: null, cwd: "/work/here", home: "/home/me" };
 const project = (name, launchable) => ({ name, source: "project", configDir: "/repo", launchable });

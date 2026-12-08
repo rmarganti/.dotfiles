@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mergeConfigEntries, parseLaunchablesFile, validateLaunchable } from "../lib/config.js";
-import { basename, dirname, normalize, resolve, shortenHome } from "../lib/path.js";
+import { mergeConfigEntries, parseLaunchablesFile, validateLaunchable } from "../config.js";
+import { basename, dirname, normalize, resolve, shortenHome } from "../path.js";
 
 test("path helpers", () => {
   assert.equal(normalize("/a/./b/../c/"), "/a/c");
