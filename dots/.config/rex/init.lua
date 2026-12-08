@@ -4,9 +4,9 @@ rex.bind("cmd+h", "pane.focus.left")
 rex.bind("cmd+j", "pane.focus.down")
 rex.bind("cmd+k", "pane.focus.up")
 rex.bind("cmd+l", "pane.focus.right")
+
 require("launchables.init").setup()
-rex.bind("cmd+p", "launchables_open")
-rex.bind("shift+cmd+p", "pane.go_to")
+rex.bind("alt+cmd+p", "launchables_open")
 
 rex.bind("shift+cmd+h", "pane.resize", { direction = "left" })
 rex.bind("shift+cmd+j", "pane.resize", { direction = "down" })
