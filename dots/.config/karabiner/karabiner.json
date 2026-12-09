@@ -43,6 +43,14 @@
                         "vendor_id": 1452
                     },
                     "ignore": true
+                },
+                {
+                    "identifiers": {
+                        "is_keyboard": true,
+                        "product_id": 25686,
+                        "vendor_id": 51984
+                    },
+                    "ignore": true
                 }
             ],
             "fn_function_keys": [
