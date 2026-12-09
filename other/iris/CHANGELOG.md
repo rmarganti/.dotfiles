@@ -9,6 +9,7 @@ for any entry.
 - The right inner thumb key (SYM) now taps Backspace, so Backspace no longer
   needs a pinky stretch or a two-key combination.
   - Holding Space and tapping it still deletes a word (Opt+Backspace).
+  - The right outer thumb key is now Left Opt only (no longer taps Backspace).
 - The left inner thumb key (NUM) now taps Escape.
 
 ## 2026-11-22

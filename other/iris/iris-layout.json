@@ -77,7 +77,7 @@
       "KC_N",
       "KC_NO",
       "KC_NO",
-      "MT(MOD_LALT,KC_BSPC)",
+      "KC_LALT",
       "LT(1,KC_BSPC)",
       "KC_ENT",
       "KC_RALT"
