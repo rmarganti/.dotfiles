@@ -184,6 +184,7 @@ BASIC = {
     "KC_MUTE": "Mute", "KC_VOLU": "Vol+", "KC_VOLD": "Vol−",
     "KC_MPLY": "Play", "KC_MNXT": "Next", "KC_MPRV": "Prev", "KC_MSTP": "Stop",
     "KC_BRIU": "Bri+", "KC_BRID": "Bri−",
+    "KC_MCTL": "MCtl", "KC_LPAD": "LPad",
     "QK_BOOT": "Boot", "RESET": "Boot",
 }
 # RGB matrix: legacy VIA names, then current QMK names.

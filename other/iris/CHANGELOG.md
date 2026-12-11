@@ -4,6 +4,13 @@ Changes to `iris-layout.json`, newest first. Run `./iris-layout-to-svg.py iris-l
 to refresh `iris-layout.svg`, and `git log -p --follow iris-layout.json` to see the full diff
 for any entry.
 
+## 2026-12-11
+
+- Add Mac system keys to the NAV layer's left number row (hold Space):
+  Brightness −, Brightness +, Mission Control, Launchpad, on keys 1–4 like a
+  Mac's F1–F4. Karabiner ignores the Iris now, so its F-keys no longer turn
+  into these.
+
 ## 2026-12-08
 
 - The right inner thumb key (SYM) now taps Backspace, so Backspace no longer
