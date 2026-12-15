@@ -146,6 +146,36 @@ async function ensureSpace(api, action) {
   return { space: made.space, existed: false };
 }
 
+/**
+ * A floating pane: a terminal under the source pane's terminal, so it belongs
+ * to that tab without a pane of its own, peeked over the tab. The peek closes
+ * when its program ends; its Keep button turns it into a real pane.
+ */
+async function floatPane(api, action) {
+  const plan = action.pane;
+  const args = ["run", "--bg", "--json", "--cwd", plan.cwd];
+  if (action.machine) args.push("--on", action.machine);
+  // The source terminal's address in the app is `machine/tN`; hc wants it bare with --on.
+  const parent = action.fromTerminal?.split("/").pop();
+  args.push(...(parent ? ["--parent", parent] : ["--no-parent"]), "--no-notify");
+  args.push("--", ...splitArgv(plan.cwd, plan.command, plan.commandMode));
+  const r = await api.hc(args);
+  if (r.code !== 0) throw new Error(`hc run: ${r.stderr || r.stdout}`);
+  const made = JSON.parse(r.stdout || "{}");
+  if (!made.address) throw new Error("hc run gave no terminal address");
+  const terminal = action.machine && !made.address.includes("/") ? `${action.machine}/${made.address}` : made.address;
+  // The window learns of a new terminal a moment after the core starts it.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await api.do("terminal.peek", { terminal });
+      return { terminal };
+    } catch (error) {
+      if (attempt >= 40 || !/no running terminal/.test(String(error?.message ?? error))) throw error;
+      await api.sleep?.(50);
+    }
+  }
+}
+
 async function runBackground(api, action) {
   const args = ["run", "--bg", "--json", "--no-parent", "--cwd", action.cwd, "--label", `${BACKGROUND_LABEL}=${action.logName}`];
   if (action.machine) args.push("--on", action.machine);
@@ -172,6 +202,8 @@ export async function execute(api, action) {
       }
       return made;
     }
+    case "float-pane":
+      return floatPane(api, action);
     case "create-tab": {
       const made = await newTab(api, action.space, action.tab);
       await api.do("tab.select", { id: made.tab });

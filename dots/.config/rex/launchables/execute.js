@@ -99,6 +99,9 @@ export async function execute(api, action, ctx) {
       await startCommands(api, ctx.space, made.block_ids, [action.pane]);
       return made;
     }
+    case "float-pane":
+      // Rex has no floating panes: split beside the source pane instead.
+      return execute(api, { type: "split-pane", fromPane: action.fromPane, pane: action.pane }, ctx);
     case "new-tab":
       return execute(api, { type: "create-tab", space: action.space || ctx.space, tab: { panes: [{ cwd: ctx.cwd }] } }, ctx);
     case "new-space":

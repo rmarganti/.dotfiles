@@ -2,14 +2,21 @@ import { spawnSync } from 'node:child_process';
 import { HERDR_BIN } from './constants.ts';
 import type { PaneCommandMode, SplitDirection } from './types.ts';
 
+interface PluginPaneOpenResponse {
+    result?: {
+        plugin_pane?: { pane?: { pane_id?: string } };
+    };
+}
+
 export function openPluginPane(options: {
     pluginId: string;
     entrypoint: string;
     placement?: 'overlay';
+    cwd?: string;
     focus?: boolean;
     env?: Record<string, string | undefined>;
     inheritStdio?: boolean;
-}): void {
+}): { paneId: string } {
     const args = [
         'plugin',
         'pane',
@@ -22,13 +29,19 @@ export function openPluginPane(options: {
         options.placement || 'overlay',
     ];
 
+    if (options.cwd) args.push('--cwd', options.cwd);
     args.push(options.focus === false ? '--no-focus' : '--focus');
 
     for (const [key, value] of Object.entries(options.env || {})) {
         if (value) args.push('--env', `${key}=${value}`);
     }
 
-    herdr(args, options.inheritStdio ? { stdio: 'inherit' } : {});
+    if (options.inheritStdio) {
+        herdr(args, { stdio: 'inherit' });
+        return { paneId: '' };
+    }
+    const opened = JSON.parse(herdr(args)) as PluginPaneOpenResponse;
+    return { paneId: opened.result?.plugin_pane?.pane?.pane_id || '' };
 }
 
 export function focusWorkspace(workspaceId: string): void {

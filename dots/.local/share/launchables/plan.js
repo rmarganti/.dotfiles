@@ -4,6 +4,8 @@
 //
 // Actions:
 //   split-pane      { fromPane, pane }             a pane beside the source pane
+//   float-pane      { fromPane, fromTerminal, machine, pane }
+//                                                  a pane floating over the source pane's tab
 //   create-tab      { space, tab }                 a tab in the source space
 //   ensure-space    { name, matchName, cwd, machine, tabs }
 //                                                  focus a matching space, else build it
@@ -12,6 +14,8 @@
 //   new-tab         { space }      new-space { machine }
 //   run-background  { command, cwd, machine, logName }
 //   run-in-idle-panes { command }
+//
+// Consumers without floating panes may treat float-pane as split-pane.
 //
 // Plans: TabPlan { label?, cwd, panes: PanePlan[] }
 //        PanePlan { cwd, name?, command?, commandMode?, direction? }
@@ -62,6 +66,15 @@ export function compileConfigEntry(entry, ctx) {
         logName: entry.name,
       };
     case "pane":
+      if (l.floating) {
+        return {
+          type: "float-pane",
+          fromPane: ctx.pane,
+          fromTerminal: ctx.terminal ?? null,
+          machine: ctx.machine,
+          pane: panePlan(entry, ctx.cwd, l, undefined, false),
+        };
+      }
       return { type: "split-pane", fromPane: ctx.pane, pane: panePlan(entry, ctx.cwd, l, undefined, true) };
     case "tab":
       return { type: "create-tab", space: ctx.space, tab: tabPlan(entry, ctx.cwd, l, undefined, l.name || entry.name) };

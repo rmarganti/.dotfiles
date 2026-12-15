@@ -2,13 +2,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { IDLE_SHELL_NAMES } from './constants.ts';
+import { IDLE_SHELL_NAMES, PLUGIN_ID } from './constants.ts';
 import {
     createTab,
     createWorkspace,
     focusTab,
     focusWorkspace,
     listPanes,
+    openPluginPane,
     listWorkspaces,
     paneProcessInfo,
     renamePane,
@@ -21,6 +22,7 @@ import { backgroundLogFile } from './log.ts';
 import type {
     CreateTabAction,
     EnsureWorkspaceLayoutAction,
+    FloatPaneAction,
     LaunchAction,
     PanePlan,
     RunBackgroundAction,
@@ -34,6 +36,8 @@ export function executeLaunchAction(action: LaunchAction): void {
     switch (action.type) {
         case 'split-pane':
             return executeSplitPane(action);
+        case 'float-pane':
+            return executeFloatPane(action);
         case 'create-tab':
             return executeCreateTab(action);
         case 'ensure-workspace-layout':
@@ -71,6 +75,24 @@ function executeSplitPane(action: SplitPaneAction): void {
         cwd: action.pane.cwd,
         focus: true,
     });
+    configurePane(paneId, action.pane);
+}
+
+/**
+ * Herdr floats only plugin panes, so a floating pane is the manifest's `float`
+ * overlay (a login shell) configured like any split: renamed, then the command
+ * typed in with its commandMode. Overlays always open over the active pane,
+ * which is the source pane again once the picker has closed.
+ */
+function executeFloatPane(action: FloatPaneAction): void {
+    const { paneId } = openPluginPane({
+        pluginId: PLUGIN_ID,
+        entrypoint: 'float',
+        placement: 'overlay',
+        cwd: action.pane.cwd,
+        focus: true,
+    });
+    if (!paneId) throw new Error('failed to open floating pane');
     configurePane(paneId, action.pane);
 }
 

@@ -154,4 +154,18 @@ test("launches a real workspace, tab layout, split and background job", { skip: 
   assert.equal(read("bg"), path.join(dir, "b"));
   const inSpaces = (await ls()).spaces.flatMap((s) => s.tabs.flatMap((tab) => tab.terminals.map((x) => x.terminal)));
   assert.ok(job.address && !inSpaces.includes(job.address), "background jobs stay out of the window");
+
+  // 5. Floating: a child of the source terminal, peeked over the tab, gone with its overlay on success.
+  const overlays = async () => JSON.parse((await cli("herdr-app", ["status"])).stdout).overlays ?? [];
+  const sourceTerminal = grid.terminals[0].terminal;
+  const float = await execute(api, { type: "float-pane", fromPane: source, fromTerminal: sourceTerminal, machine: null, pane: { cwd: path.join(dir, "a"), command: `${mark("float")} && sleep 1.5` } });
+  const info = JSON.parse((await cli("hc", ["get", float.terminal])).stdout);
+  assert.equal(info.parent, sourceTerminal);
+  assert.ok((await overlays()).length > 0, "the peek is open");
+  const panesNow = (await ls()).spaces.flatMap((s) => s.tabs.flatMap((tab) => tab.terminals.filter((x) => x.pane).map((x) => x.terminal)));
+  assert.ok(!panesNow.includes(float.terminal), "a floating pane has no pane of its own");
+  await waitFor(() => exists("float"), "the float's marker");
+  assert.equal(read("float"), path.join(dir, "a"));
+  await waitFor(async () => (await overlays()).length === 0, "the peek to close on success");
+  background.push(float.terminal);
 });

@@ -20,3 +20,11 @@ id = "picker"
 title = "Launchables"
 placement = "overlay"
 command = ["node", "src/launchables.ts", "picker"]
+
+# Floating panes from `.launchables.json` (`"floating": true`): a login shell
+# the launcher then renames and types the pane's command into.
+[[panes]]
+id = "float"
+title = "Launchable"
+placement = "overlay"
+command = ["/bin/sh", "-c", "exec \"${SHELL:-/bin/sh}\" -l"]

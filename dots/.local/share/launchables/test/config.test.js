@@ -22,6 +22,8 @@ test("valid launchables of every type", () => {
   ok({ type: "background", command: "x", cwd: "." });
   ok({ type: "idle-panes", command: "clear" });
   ok({ type: "pane", command: "pi", commandMode: "loop", direction: "down", name: "agent" });
+  ok({ type: "pane", command: "lazygit", floating: true, name: "git" });
+  ok({ type: "pane", floating: false, direction: "down" });
   ok({ type: "tab" });
   ok({ type: "tab", panes: [{ type: "pane", command: "a" }, { type: "pane", direction: "down" }] });
   ok({ type: "workspace", tabs: [{ type: "tab", name: "one" }] });
@@ -39,6 +41,9 @@ test("invalid launchables are explained", () => {
   assert.match(errs({ type: "pane", command: "x", commandMode: "nope" }), /commandMode must be/);
   assert.match(errs({ type: "background", command: "x", name: "n" }), /background must not define name/);
   assert.match(errs({ type: "idle-panes", command: "x", cwd: "." }), /idle-panes must not define cwd/);
+  assert.match(errs({ type: "pane", floating: "yes" }), /floating must be true or false/);
+  assert.match(errs({ type: "pane", floating: true, direction: "down" }), /floating pane must not define direction/);
+  assert.match(errs({ type: "tab", panes: [{ type: "pane", floating: true }] }), /panes in a tab must not be floating/);
   assert.match(errs({ type: "rocket" }), /unsupported type/);
   assert.match(errs("nope"), /expected object/);
 });
@@ -62,4 +67,9 @@ test("project entries override global ones by key and sort first", () => {
   const g = [{ name: "B", source: "global" }, { name: "Same", source: "global" }];
   const p = [{ name: "Same", source: "project" }, { name: "A", source: "project" }];
   assert.deepEqual(mergeConfigEntries(g, p).map((e) => `${e.source}:${e.name}`), ["project:A", "project:Same", "global:B"]);
+});
+
+test("floating is kept only when true", () => {
+  assert.equal(validateLaunchable("k", { type: "pane", floating: true }).launchable.floating, true);
+  assert.equal("floating" in validateLaunchable("k", { type: "pane", floating: false }).launchable, false);
 });

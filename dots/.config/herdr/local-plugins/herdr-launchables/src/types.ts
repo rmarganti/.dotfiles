@@ -61,6 +61,7 @@ export type LaunchableKind =
  */
 export type LaunchAction =
     | SplitPaneAction
+    | FloatPaneAction
     | CreateTabAction
     | EnsureWorkspaceLayoutAction
     | FocusWorkspaceAction
@@ -71,6 +72,12 @@ export type LaunchAction =
 export interface SplitPaneAction {
     type: 'split-pane';
     fromPaneId: string;
+    pane: PanePlan;
+}
+
+/** Open a pane floating over the source pane's tab and optionally configure it. */
+export interface FloatPaneAction {
+    type: 'float-pane';
     pane: PanePlan;
 }
 
@@ -199,6 +206,8 @@ export interface PaneConfigLaunchable {
     commandMode?: PaneCommandMode;
     cwd?: string;
     direction?: SplitDirection;
+    /** Top-level panes only: float over the tab instead of splitting. */
+    floating?: boolean;
 }
 
 /** Creates a new tab and configures one or more panes. */

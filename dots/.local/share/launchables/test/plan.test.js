@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { buildRows, compileConfigEntry, findMatchingSpace } from "../plan.js";
 
-const ctx = { space: "s1", tab: "t1", pane: "p1", machine: null, cwd: "/work/here", home: "/home/me" };
+const ctx = { space: "s1", tab: "t1", pane: "p1", terminal: "t9", machine: null, cwd: "/work/here", home: "/home/me" };
 const project = (name, launchable) => ({ name, source: "project", configDir: "/repo", launchable });
 const global = (name, launchable) => ({ name, source: "global", configDir: "/home/me/.config", launchable });
 
@@ -131,4 +131,15 @@ test("buildRows: a configured workspace replaces its running space, and hides wh
   assert.ok(!ids.includes("config:global:here"), "the focused space's workspace is a no-op");
   assert.ok(!ids.includes("zoxide:/code/amux") && !ids.includes("zoxide:/code/new"), "zoxide drops configured folders");
   assert.ok(ids.includes("zoxide:/code/other"));
+});
+
+test("a floating pane compiles to float-pane from the source pane, without a direction", () => {
+  const action = compileConfigEntry(project("G", { type: "pane", floating: true, command: "lazygit", commandMode: "keep-shell", name: "git", cwd: "web" }), ctx);
+  assert.deepEqual(action, {
+    type: "float-pane",
+    fromPane: "p1",
+    fromTerminal: "t9",
+    machine: null,
+    pane: { cwd: "/repo/web", name: "git", command: "lazygit", commandMode: "keep-shell" },
+  });
 });
