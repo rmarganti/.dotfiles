@@ -79,7 +79,7 @@
       "KC_NO",
       "KC_LALT",
       "LT(1,KC_BSPC)",
-      "KC_ENT",
+      "MT(MOD_RSFT,KC_ENT)",
       "KC_RALT"
     ],
     [
