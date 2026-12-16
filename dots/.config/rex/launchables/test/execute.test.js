@@ -99,3 +99,26 @@ test("the bridge executes when launched through a mise-style symlink", async (t)
   assert.equal(result.code, 1);
   assert.match(result.stderr, /Remote launchables/);
 });
+
+test("a floating pane opens focused in a new layer of the source window, then runs its command", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "rex-launchables-unit-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const calls = [];
+  const api = {
+    call: async (method, args) => {
+      calls.push({ method, args });
+      return { layer_id: "layer", block_ids: ["float"] };
+    },
+    block: async (session, block, method, args) => { calls.push({ session, block, method, args }); },
+  };
+  const ctx = { space: "s", tab: "w", pane: "p", cwd: dir, home: dir, machine: null };
+  const result = await execute(api, { type: "float-pane", fromPane: "p", pane: { cwd: dir, name: "git", command: "lazygit" } }, ctx);
+  assert.equal(calls[0].method, "session.new_layer");
+  assert.deepEqual(calls[0].args, {
+    session_id: "s", window_id: "w", bounds: [0.1, 0.1, 0.8, 0.8], focus: true,
+    layout: { block: { flavor: "com.superlogical.terminal.shell", label: "git", options: { cwd: dir } } },
+  });
+  assert.deepEqual([calls[1].block, calls[1].args.data], ["float", "lazygit && exit\r"]);
+  assert.deepEqual(result.focus, { session_id: "s", block_id: "float" });
+  assert.deepEqual(result.select, { session_id: "s", window_id: "w" });
+});

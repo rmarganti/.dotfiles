@@ -15,8 +15,6 @@
 //   run-background  { command, cwd, machine, logName }
 //   run-in-idle-panes { command }
 //
-// Consumers without floating panes may treat float-pane as split-pane.
-//
 // Plans: TabPlan { label?, cwd, panes: PanePlan[] }
 //        PanePlan { cwd, name?, command?, commandMode?, direction? }
 

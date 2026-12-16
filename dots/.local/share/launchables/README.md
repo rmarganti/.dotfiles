@@ -17,8 +17,8 @@ relative directories against the worktree.
 
 The shared code has no Node or terminal-app imports. `discover.js` takes an I/O
 adapter; `plan.js` returns data describing the action. Its `space` and `tab` fields
-are the common model: Rex maps them to sessions and windows. Rex has no floating
-panes, so it opens a `float-pane` action (a `"floating": true` pane) as a split.
+are the common model: Rex maps them to sessions and windows, and a `float-pane`
+action (a `"floating": true` pane) to a floating layer in the source window.
 
 ## Checks
 

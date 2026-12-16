@@ -5,6 +5,11 @@ import { typedCommand } from "../../../.local/share/launchables/command.js";
 
 export const TERMINAL = "com.superlogical.terminal.shell";
 
+/**
+ * A floating pane's [x, y, w, h], as fractions of its window: centered, most of the window.
+ */
+export const FLOAT_BOUNDS = [0.1, 0.1, 0.8, 0.8];
+
 function block(pane) {
   return { block: { flavor: TERMINAL, ...(pane.name ? { label: pane.name } : {}), options: { cwd: pane.cwd } } };
 }
@@ -99,9 +104,16 @@ export async function execute(api, action, ctx) {
       await startCommands(api, ctx.space, made.block_ids, [action.pane]);
       return made;
     }
-    case "float-pane":
-      // Rex has no floating panes: split beside the source pane instead.
-      return execute(api, { type: "split-pane", fromPane: action.fromPane, pane: action.pane }, ctx);
+    case "float-pane": {
+      await validateDirectories([action.pane]);
+      const made = await api.call("session.new_layer", {
+        session_id: ctx.space, ...(ctx.tab ? { window_id: ctx.tab } : {}),
+        bounds: FLOAT_BOUNDS, focus: true, layout: block(action.pane),
+      });
+      await startCommands(api, ctx.space, made.block_ids, [action.pane]);
+      // Lua focuses it again as the app's client, after the picker has closed.
+      return { ...made, ...select(ctx.space, ctx.tab), focus: { session_id: ctx.space, block_id: made.block_ids[0] } };
+    }
     case "new-tab":
       return execute(api, { type: "create-tab", space: action.space || ctx.space, tab: { panes: [{ cwd: ctx.cwd }] } }, ctx);
     case "new-space":
