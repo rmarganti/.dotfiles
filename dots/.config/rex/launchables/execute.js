@@ -41,6 +41,36 @@ export async function validateDirectories(panes) {
   }
 }
 
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Keeps a new floating pane focused while the picker closes. Focus is taken back
+ * only from the pane the picker was opened from; if it moves anywhere else, the
+ * person moved it, so this stops. Gives up after `timeoutMs`.
+ */
+export async function holdFocus(api, { session, window, block, from }, { timeoutMs = 3000, settleMs = 600, pollMs = 50, sleep = pause, now = Date.now } = {}) {
+  const end = now() + timeoutMs;
+  let reclaimed = 0;
+  let heldSince = null;
+  while (now() < end) {
+    const view = await api.call("session.view", { session_id: session }).catch(() => null);
+    const win = view?.windows?.find((w) => w.window_id === window);
+    if (!win?.layers?.some((l) => l.blocks?.some((b) => b.block_id === block))) return { reclaimed, reason: "gone" };
+    if (win.focused_block_id === block) {
+      heldSince ??= now();
+      if (reclaimed && now() - heldSince >= settleMs) return { reclaimed, reason: "held" };
+    } else if (win.focused_block_id === from) {
+      await api.call("session.focus_block", { session_id: session, block_id: block });
+      reclaimed++;
+      heldSince = null;
+    } else {
+      return { reclaimed, reason: "moved" };
+    }
+    await sleep(pollMs);
+  }
+  return { reclaimed, reason: "timeout" };
+}
+
 export function isIdleShell(process) {
   const foreground = process.foreground;
   return process.last_exit == null && foreground && !foreground.script &&
@@ -111,8 +141,10 @@ export async function execute(api, action, ctx) {
         bounds: FLOAT_BOUNDS, focus: true, layout: block(action.pane),
       });
       await startCommands(api, ctx.space, made.block_ids, [action.pane]);
-      // Lua focuses it again as the app's client, after the picker has closed.
-      return { ...made, ...select(ctx.space, ctx.tab), focus: { session_id: ctx.space, block_id: made.block_ids[0] } };
+      // Closing the picker puts focus back on the pane it was opened from, after
+      // this returns. Selecting the window would do the same, so don't.
+      await api.holdFocus?.({ session: ctx.space, window: ctx.tab, block: made.block_ids[0], from: ctx.pane });
+      return made;
     }
     case "new-tab":
       return execute(api, { type: "create-tab", space: action.space || ctx.space, tab: { panes: [{ cwd: ctx.cwd }] } }, ctx);

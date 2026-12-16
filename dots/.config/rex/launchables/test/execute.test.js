@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execute, isIdleShell, tabLayout } from "../execute.js";
+import { execute, holdFocus, isIdleShell, tabLayout } from "../execute.js";
 import { prepare, run, statusOf } from "../bridge.js";
 import { fileURLToPath } from "node:url";
 
@@ -119,6 +119,34 @@ test("a floating pane opens focused in a new layer of the source window, then ru
     layout: { block: { flavor: "com.superlogical.terminal.shell", label: "git", options: { cwd: dir } } },
   });
   assert.deepEqual([calls[1].block, calls[1].args.data], ["float", "lazygit && exit\r"]);
-  assert.deepEqual(result.focus, { session_id: "s", block_id: "float" });
-  assert.deepEqual(result.select, { session_id: "s", window_id: "w" });
+  assert.equal(result.select, undefined, "selecting the window would take focus off the float");
+});
+
+test("holdFocus takes focus back from the source pane until it holds, then stops", async () => {
+  const focus = ["float", "source", "source", "float", "float", "float"];
+  const calls = [];
+  let t = 0;
+  const view = (focused) => ({ windows: [{ window_id: "w", focused_block_id: focused, layers: [{ blocks: [{ block_id: "source" }] }, { blocks: [{ block_id: "float" }] }] }] });
+  const api = {
+    call: async (method, args) => {
+      calls.push(method);
+      if (method === "session.view") return view(focus.shift() ?? "float");
+      return {};
+    },
+  };
+  const result = await holdFocus(api, { session: "s", window: "w", block: "float", from: "source" }, {
+    sleep: async () => { t += 300; }, now: () => t,
+  });
+  assert.deepEqual(result, { reclaimed: 2, reason: "held" });
+  assert.equal(calls.filter((m) => m === "session.focus_block").length, 2);
+});
+
+test("holdFocus stops when focus moves somewhere else or the float closes", async () => {
+  const target = { session: "s", window: "w", block: "float", from: "source" };
+  const opts = { sleep: async () => {} };
+  const layers = [{ blocks: [{ block_id: "float" }] }];
+  const moved = { call: async () => ({ windows: [{ window_id: "w", focused_block_id: "other", layers }] }) };
+  assert.equal((await holdFocus(moved, target, opts)).reason, "moved");
+  const gone = { call: async () => ({ windows: [{ window_id: "w", focused_block_id: "source", layers: [] }] }) };
+  assert.equal((await holdFocus(gone, target, opts)).reason, "gone");
 });

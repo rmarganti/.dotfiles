@@ -40,7 +40,6 @@ function M.setup()
       for _, choice in ipairs(prepared.choices) do
         if choice.item.id == id then
           local result = request({ operation = "execute", action = choice.action, ctx = prepared.ctx })
-          if result.focus then rex.session.focus_block(result.focus) end
           if result.select then rex.client.queue("session.select", result.select) end
           return result
         end
