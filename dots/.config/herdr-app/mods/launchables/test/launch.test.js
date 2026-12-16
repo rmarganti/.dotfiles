@@ -183,3 +183,31 @@ test("run-in-idle-panes sends the command to each idle shell", async () => {
 test("split-pane without a source pane fails clearly", async () => {
   await assert.rejects(execute(fakeApi(), { type: "split-pane", fromPane: null, pane: { cwd: "/" } }), /no focused pane/);
 });
+
+test("float-pane runs the command under the source terminal and peeks at it", async () => {
+  const api = fakeApi();
+  api.hc = async (args) => {
+    api.calls.push(["hc", ...args]);
+    return { code: 0, stdout: JSON.stringify({ address: "t42" }), stderr: "" };
+  };
+  const pane = { cwd: "/repo", command: "lazygit", commandMode: "keep-shell" };
+  const made = await execute(api, { type: "float-pane", fromPane: "p0", fromTerminal: "t0", machine: null, pane });
+  assert.deepEqual(made, { terminal: "t42" });
+  const [run, peek] = api.calls;
+  assert.deepEqual(run.slice(0, 8), ["hc", "run", "--bg", "--json", "--cwd", "/repo", "--parent", "t0"]);
+  assert.deepEqual(run.slice(run.indexOf("--") + 1), splitArgv("/repo", "lazygit", "keep-shell"));
+  assert.deepEqual(peek, ["do", "terminal.peek", { terminal: "t42" }]);
+});
+
+test("float-pane on another machine uses a bare parent and a prefixed address", async () => {
+  const api = fakeApi();
+  api.hc = async (args) => {
+    api.calls.push(["hc", ...args]);
+    return { code: 0, stdout: JSON.stringify({ address: "t5" }), stderr: "" };
+  };
+  await execute(api, { type: "float-pane", fromPane: "p0", fromTerminal: "nas/t3", machine: "nas", pane: { cwd: "/srv" } });
+  const [run, peek] = api.calls;
+  assert.ok(run.includes("--on") && run[run.indexOf("--on") + 1] === "nas");
+  assert.equal(run[run.indexOf("--parent") + 1], "t3");
+  assert.deepEqual(peek, ["do", "terminal.peek", { terminal: "nas/t5" }]);
+});

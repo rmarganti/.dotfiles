@@ -132,7 +132,7 @@ function validatePaneCommandMode(
 function validatePaneConfigLaunchable(
     pathName: string,
     value: unknown,
-    options: { rootInTab?: boolean } = {}
+    options: { inTab?: boolean; rootInTab?: boolean } = {}
 ): ValidationResult<PaneConfigLaunchable> {
     const errors: string[] = [];
     if (!isObject(value)) return { launchable: null, errors: [`${pathName}: expected pane object`] };
@@ -147,6 +147,18 @@ function validatePaneConfigLaunchable(
         candidate.commandMode,
         errors
     );
+
+    let floating = false;
+    if (candidate.floating !== undefined) {
+        if (typeof candidate.floating === 'boolean') floating = candidate.floating;
+        else errors.push(`${pathName}: pane.floating must be true or false`);
+    }
+    if (floating && options.inTab) {
+        errors.push(`${pathName}: panes in a tab must not be floating`);
+    }
+    if (floating && candidate.direction !== undefined) {
+        errors.push(`${pathName}: a floating pane must not define direction`);
+    }
 
     if (candidate.command !== undefined && !isNonEmptyString(candidate.command)) {
         errors.push(`${pathName}: pane.command must be a non-empty string when provided`);
@@ -169,6 +181,7 @@ function validatePaneConfigLaunchable(
                   ...(commandMode ? { commandMode } : {}),
                   ...(cwd ? { cwd } : {}),
                   ...(direction ? { direction } : {}),
+                  ...(floating ? { floating } : {}),
               },
               errors,
           }
@@ -197,6 +210,7 @@ function validateTabConfigLaunchable(pathName: string, value: unknown): Validati
             panes = [];
             candidate.panes.forEach((pane, index) => {
                 const result = validatePaneConfigLaunchable(`${pathName}.panes[${index}]`, pane, {
+                    inTab: true,
                     rootInTab: index === 0,
                 });
                 if (result.launchable) panes!.push(result.launchable);

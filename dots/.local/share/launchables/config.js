@@ -32,7 +32,7 @@ function forbid(pathName, candidate, fields, errors, owner) {
   }
 }
 
-function validatePane(pathName, value, { rootInTab = false } = {}) {
+function validatePane(pathName, value, { inTab = false, rootInTab = false } = {}) {
   const errors = [];
   if (!isObject(value)) return { launchable: null, errors: [`${pathName}: expected pane object`] };
 
@@ -51,6 +51,14 @@ function validatePane(pathName, value, { rootInTab = false } = {}) {
     if (COMMAND_MODES.includes(value.commandMode)) commandMode = value.commandMode;
     else errors.push(`${pathName}: pane.commandMode must be exit-on-success, keep-shell, exit-always, or loop`);
   }
+
+  let floating = false;
+  if (value.floating !== undefined) {
+    if (typeof value.floating === "boolean") floating = value.floating;
+    else errors.push(`${pathName}: pane.floating must be true or false`);
+  }
+  if (floating && inTab) errors.push(`${pathName}: panes in a tab must not be floating`);
+  if (floating && value.direction !== undefined) errors.push(`${pathName}: a floating pane must not define direction`);
 
   if (value.command !== undefined && !isNonEmptyString(value.command)) {
     errors.push(`${pathName}: pane.command must be a non-empty string when provided`);
@@ -72,6 +80,7 @@ function validatePane(pathName, value, { rootInTab = false } = {}) {
       ...(commandMode ? { commandMode } : {}),
       ...(cwd ? { cwd } : {}),
       ...(direction ? { direction } : {}),
+      ...(floating ? { floating } : {}),
     },
     errors,
   };
@@ -98,7 +107,7 @@ function validateTab(pathName, value) {
     } else {
       panes = [];
       value.panes.forEach((pane, index) => {
-        const result = validatePane(`${pathName}.panes[${index}]`, pane, { rootInTab: index === 0 });
+        const result = validatePane(`${pathName}.panes[${index}]`, pane, { inTab: true, rootInTab: index === 0 });
         if (result.launchable) panes.push(result.launchable);
         errors.push(...result.errors);
       });

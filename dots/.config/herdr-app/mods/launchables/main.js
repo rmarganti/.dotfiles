@@ -275,6 +275,7 @@ export default class Launchables extends View {
       space: f?.space ?? null,
       tab: f?.tab ?? null,
       pane: f?.pane ?? null,
+      terminal: f?.terminal ?? null,
       machine,
       cwd: f?.cwd || space?.folder || (machine ? "" : home()),
       home: machine ? (previous?.machine === machine ? previous.home : "") : home(),

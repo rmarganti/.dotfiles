@@ -28,6 +28,7 @@ A layout without the floating block can still open the picker with `mod.open {na
 | overlay pane + detached `apply` process | a persistent floating block that launches directly |
 | `fzf` | `lib/fuzzy.js`: fzf's v1 algorithm and scoring |
 | `herdr workspace/tab/pane …` | `herdr-app do space.new / tab.new / pane.split`, `hc send` |
+| `"floating": true` pane: the plugin's `float` overlay pane | a terminal started under the source pane's terminal (`hc run --parent`), peeked over the tab (`terminal.peek`). The peek closes when it exits, and its Keep button turns it into a real pane. Pane `name` isn't shown |
 | `pane rename` | `pane.rename` applies each configured pane `name` on launch (Herdr App 0.1.17+) |
 | `--ratio` splits | none in Herdr: a run of panes in one direction is split as a balanced tree (2 and 4 come out even) |
 | `background` log files | `hc run --bg`, labelled `launchables.background=<key>`; `hc read <t>` shows its output |

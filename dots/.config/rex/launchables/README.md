@@ -30,6 +30,12 @@ If mise reports an existing `init.lua`, merge its shortcuts before replacing it.
 - A workspace matches an existing session by label, then its first terminal's
   current directory. Otherwise it creates every tab and pane before typing commands.
 - Same-direction panes get equal space. Mixed directions split the preceding pane.
+- A `"floating": true` pane opens in a new floating layer over the source window
+  (centered, 80% of its width and height) and is focused. Closing the picker puts
+  focus back on the pane it was opened from, so a detached watcher takes it back
+  for up to 3 s. It only reclaims focus from that pane and stops if focus goes
+  anywhere else. With the default `exit-on-success`, the layer closes when the
+  command succeeds.
 - Invalid working directories fail before creating a layout; Rex's usual fallback
   to the home directory would run commands in the wrong place.
 - Blocked tabs appear first, then finished tabs, configs, other tabs/sessions,

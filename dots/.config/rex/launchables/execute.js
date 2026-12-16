@@ -5,6 +5,11 @@ import { typedCommand } from "../../../.local/share/launchables/command.js";
 
 export const TERMINAL = "com.superlogical.terminal.shell";
 
+/**
+ * A floating pane's [x, y, w, h], as fractions of its window: centered, most of the window.
+ */
+export const FLOAT_BOUNDS = [0.1, 0.1, 0.8, 0.8];
+
 function block(pane) {
   return { block: { flavor: TERMINAL, ...(pane.name ? { label: pane.name } : {}), options: { cwd: pane.cwd } } };
 }
@@ -34,6 +39,36 @@ export async function validateDirectories(panes) {
     if (!cwd || !(await stat(cwd)).isDirectory()) throw new Error(`Not a directory: ${cwd}`);
     await access(cwd, constants.X_OK);
   }
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Keeps a new floating pane focused while the picker closes. Focus is taken back
+ * only from the pane the picker was opened from; if it moves anywhere else, the
+ * person moved it, so this stops. Gives up after `timeoutMs`.
+ */
+export async function holdFocus(api, { session, window, block, from }, { timeoutMs = 3000, settleMs = 600, pollMs = 50, sleep = pause, now = Date.now } = {}) {
+  const end = now() + timeoutMs;
+  let reclaimed = 0;
+  let heldSince = null;
+  while (now() < end) {
+    const view = await api.call("session.view", { session_id: session }).catch(() => null);
+    const win = view?.windows?.find((w) => w.window_id === window);
+    if (!win?.layers?.some((l) => l.blocks?.some((b) => b.block_id === block))) return { reclaimed, reason: "gone" };
+    if (win.focused_block_id === block) {
+      heldSince ??= now();
+      if (reclaimed && now() - heldSince >= settleMs) return { reclaimed, reason: "held" };
+    } else if (win.focused_block_id === from) {
+      await api.call("session.focus_block", { session_id: session, block_id: block });
+      reclaimed++;
+      heldSince = null;
+    } else {
+      return { reclaimed, reason: "moved" };
+    }
+    await sleep(pollMs);
+  }
+  return { reclaimed, reason: "timeout" };
 }
 
 export function isIdleShell(process) {
@@ -97,6 +132,18 @@ export async function execute(api, action, ctx) {
         side: "after", focus: true, layout: block(action.pane),
       });
       await startCommands(api, ctx.space, made.block_ids, [action.pane]);
+      return made;
+    }
+    case "float-pane": {
+      await validateDirectories([action.pane]);
+      const made = await api.call("session.new_layer", {
+        session_id: ctx.space, ...(ctx.tab ? { window_id: ctx.tab } : {}),
+        bounds: FLOAT_BOUNDS, focus: true, layout: block(action.pane),
+      });
+      await startCommands(api, ctx.space, made.block_ids, [action.pane]);
+      // Closing the picker puts focus back on the pane it was opened from, after
+      // this returns. Selecting the window would do the same, so don't.
+      await api.holdFocus?.({ session: ctx.space, window: ctx.tab, block: made.block_ids[0], from: ctx.pane });
       return made;
     }
     case "new-tab":

@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { discoverConfig, discoverZoxide } from "../../../.local/share/launchables/discover.js";
 import { buildRows, zoxideAction } from "../../../.local/share/launchables/plan.js";
-import { execute, TERMINAL } from "./execute.js";
+import { execute, holdFocus, TERMINAL } from "./execute.js";
 
 export function run(command, args, { cwd, input, timeout = 8000 } = {}) {
   return new Promise((resolve, reject) => {
@@ -31,6 +31,12 @@ export function makeApi() {
       const r = await run("rex", ["api", "call", method, "-"], { input: JSON.stringify(args) });
       if (r.code !== 0) throw new Error(r.stderr || r.stdout);
       return JSON.parse(r.stdout);
+    },
+    /** Watches focus in a detached process, so the picker isn't kept waiting. */
+    async holdFocus(target) {
+      spawn(process.execPath, [fileURLToPath(import.meta.url), "hold-focus", JSON.stringify(target)], {
+        detached: true, stdio: "ignore",
+      }).unref();
     },
     block(session, block, method, args = {}) {
       return api.call("block.method", { session_id: session, block_id: block, method, args });
@@ -93,6 +99,7 @@ export async function prepare(api, context) {
 }
 
 async function main() {
+  if (process.argv[2] === "hold-focus") return holdFocus(makeApi(), JSON.parse(process.argv[3]));
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
   const request = JSON.parse(Buffer.concat(chunks).toString());

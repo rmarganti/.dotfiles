@@ -54,6 +54,11 @@ Top-level entries may be `background`, `pane`, `tab`, `workspace`, or `idle-pane
     "type": "pane",
     "command": "pi"
   },
+  "Lazygit": {
+    "type": "pane",
+    "command": "lazygit",
+    "floating": true
+  },
   "Diff": {
     "type": "tab",
     "panes": [
@@ -82,6 +87,7 @@ Top-level entries may be `background`, `pane`, `tab`, `workspace`, or `idle-pane
   - `loop`: continuously rerun `<command>` after it exits, with a short restart message/delay.
 - Pane `direction` may be `right` or `down`; it defaults to `right` for top-level panes and non-root tab panes.
 - The first/root pane inside a tab must not define `direction`.
+- Pane `floating: true` (top-level panes only) opens the pane over the current tab instead of splitting it, and it must not define `direction`. Here it is the plugin's `float` overlay pane: a login shell that is renamed and then gets the command typed in, honoring `commandMode`. The overlay closes when the shell exits. Panes inside a `tab` or `workspace` must not float.
 - `idle-panes` runs `command` in every Herdr pane whose foreground process is an idle shell (`bash`, `sh`, `zsh`, or `fish`).
 - `background` and `idle-panes` must not define `name`.
 - No backward compatibility is provided for old `type: "split"`, `tab.command`, or `tab.commands`; those entries are rejected and logged.

@@ -207,6 +207,18 @@ function compileConfigLaunchable(
                 logName: resolved.name,
             };
         case 'pane':
+            if (launchable.floating) {
+                return {
+                    type: 'float-pane',
+                    pane: paneConfigToPlan(
+                        resolved,
+                        context.cwd,
+                        launchable,
+                        undefined,
+                        false
+                    ),
+                };
+            }
             return {
                 type: 'split-pane',
                 fromPaneId: context.paneId,
