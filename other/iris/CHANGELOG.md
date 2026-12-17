@@ -4,6 +4,19 @@ Changes to `iris-layout.json`, newest first. Run `./iris-layout-to-svg.py iris-l
 to refresh `iris-layout.svg`, and `git log -p --follow iris-layout.json` to see the full diff
 for any entry.
 
+## 2026-12-17
+
+- Disable base-layer keys that duplicate a more ergonomic way of typing the
+  same thing, so the better way becomes the only way:
+  - The number row (`` ` `` and `1`–`0`): use the NUM layer, and SYM for
+    shifted symbols.
+  - The top-right Backspace: tap the right inner thumb key.
+  - `\` next to `P`: use SYM.
+  - The Ctrl key no longer taps Escape: use the left inner thumb key.
+- SYM's left inner thumb key no longer sends Backspace. It falls through to
+  the base layer (Escape / NUM), so that thumb key means the same thing on
+  every layer.
+
 ## 2026-12-11
 
 - Add Mac system keys to the NAV layer's left number row (hold Space):
