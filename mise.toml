@@ -17,7 +17,7 @@ dotfiles.default_mode = "symlink"
 "brew:docker-buildx" = "latest"
 "brew:docker-compose" = "latest"
 "brew:fd" = "latest"
-"brew:ffmpeg" = "latest"
+"brew:ffmpeg-full" = "latest"
 "brew:fzf" = "latest"
 "brew:gh" = "latest"
 "brew:git" = "latest"
@@ -100,6 +100,8 @@ dotfiles.default_mode = "symlink"
 "~/.local/share/launchables" = {}
 "~/.pi" = {}
 "~/.plannotator/config.json" = {}
+# T3 Code ignores symlinked theme files, so link the whole directory.
+"~/.t3/userdata/themes" = {}
 
 [tasks.launchables-sync]
 description = "Copy shared launchables modules into Herder's sandbox"
@@ -128,18 +130,6 @@ run = "python3 utils/herdr-gitview.py install"
 [tasks.herdr-gitview-uninstall]
 description = "Remove the Gitview trial and restore the previous Changes content"
 run = "python3 utils/herdr-gitview.py uninstall"
-
-# T3 Code won't load symlinked config files, so its theme is copied instead.
-[tasks.t3-theme-install]
-description = "Copy the Neverforest theme from the repo into T3 Code"
-run = '''
-mkdir -p ~/.t3/userdata/themes
-cp dots/.t3/userdata/themes/neverforest.json ~/.t3/userdata/themes/neverforest.json
-'''
-
-[tasks.t3-theme-pull]
-description = "Copy the Neverforest theme from T3 Code back into the repo"
-run = "cp ~/.t3/userdata/themes/neverforest.json dots/.t3/userdata/themes/neverforest.json"
 
 [tasks.bootstrap]
 run = '''
