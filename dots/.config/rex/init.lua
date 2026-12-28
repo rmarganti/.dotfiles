@@ -9,6 +9,10 @@ require("launchables.init").setup()
 rex.bind("alt+cmd+p", "launchables_open")
 rex.bind("cmd+p", "pane.go_to")
 
+require("pluck.init").setup()
+rex.bind("shift+cmd+f", "pluck_copy")
+rex.bind("shift+cmd+u", "pluck_open")
+
 rex.bind("shift+cmd+h", "pane.resize", { direction = "left" })
 rex.bind("shift+cmd+j", "pane.resize", { direction = "down" })
 rex.bind("shift+cmd+k", "pane.resize", { direction = "up" })

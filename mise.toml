@@ -89,6 +89,7 @@ dotfiles.default_mode = "symlink"
 "~/.config/phpactor" = {}
 "~/.config/rex/init.lua" = {}
 "~/.config/rex/launchables" = {}
+"~/.config/rex/pluck" = {}
 "~/.config/starship.toml" = {}
 "~/.config/television" = {}
 "~/.config/zed" = {}
@@ -111,6 +112,14 @@ description = "Check shared launchables, Herder copies, and the Rex adapter"
 run = '''
 node utils/sync-launchables.mjs --check
 node --test dots/.local/share/launchables/test/*.test.js dots/.config/herdr-app/mods/launchables/test/*.test.js dots/.config/rex/launchables/test/*.test.js
+rex config check dots/.config/rex/init.lua
+'''
+
+[tasks.rex-pluck-check]
+description = "Test the Rex pluck prototype"
+run = '''
+rex do dots/.config/rex/pluck/test/screen.lua
+bash -n dots/.config/rex/pluck/pick.sh
 rex config check dots/.config/rex/init.lua
 '''
 

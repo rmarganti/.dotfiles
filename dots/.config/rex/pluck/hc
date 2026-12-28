@@ -1,0 +1,8 @@
+#!/bin/sh
+# Answers the three `hc` calls herdr-app-pluck makes, from the capture init.lua saved.
+case "$1" in
+  get) printf '{"cols":%s,"rows":%s,"cwd":%s}' "$PLUCK_COLS" "$PLUCK_ROWS" "$(cat "$PLUCK_RUN/cwd.json")" ;;
+  attach) cat "$PLUCK_RUN/screen.vt" ;;
+  read) cat "$PLUCK_RUN/read.json" ;;
+  *) echo "rex pluck: unsupported hc call: $1" >&2; exit 2 ;;
+esac
