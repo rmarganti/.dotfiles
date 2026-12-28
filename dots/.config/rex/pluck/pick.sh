@@ -62,16 +62,22 @@ field() { /usr/bin/plutil -extract "$1" raw -o - "$run/result.json" 2>/dev/null;
 # the app is; pbcopy and open would act here.
 copy() { printf '\033]52;c;%s\a' "$(printf '%s' "$1" | base64 | tr -d '\n')"; }
 
-open_url() {
-  local target=$1 error
+unfile() {
+  local target=$1
   case "$target" in
-    file://*) # names a file on this machine, so send the file rather than the URL
+    file://*) # names a file on this machine, so use the path rather than the URL
       target=${target#file://}
       target=/${target#*/}
-      target=$(perl -e '$_ = shift; s/%([0-9a-fA-F]{2})/chr hex $1/ge; print' "$target") ;;
+      perl -e '$_ = shift; s/%([0-9a-fA-F]{2})/chr hex $1/ge; print' "$target" ;;
+    *) printf '%s' "$target" ;;
   esac
+}
+
+open_url() {
+  local target error
+  target=$(unfile "$1")
   error=$(rex open "$target" 2>&1) && return
-  copy "$1"
+  copy "$target"
   say "copied the URL instead of opening it. ${error#Error: }" 6
 }
 
@@ -81,7 +87,7 @@ case "$(field outcome)" in
     if [ "$(field action)" = open ]; then
       open_url "$text"
     else
-      copy "$text"
+      copy "$(unfile "$text")"
     fi
     ;;
   no_matches) say "no matches" 1 ;;
