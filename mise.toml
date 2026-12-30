@@ -91,6 +91,7 @@ dotfiles.default_mode = "symlink"
 "~/.config/rex/launchables" = {}
 "~/.config/rex/pluck" = {}
 "~/.config/starship.toml" = {}
+"~/.config/switchblade" = {}
 "~/.config/television" = {}
 "~/.config/zed" = {}
 "~/.gitconfig" = {}

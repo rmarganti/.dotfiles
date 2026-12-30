@@ -2,3 +2,4 @@ node_modules
 ctags/
 editor/nvim/lua/packer_compiled.lua
 !dots/.local
+dots/.config/switchblade/extensions/get-me-there/

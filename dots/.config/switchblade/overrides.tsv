@@ -1,0 +1,12 @@
+# switchblade-overrides v2
+K	cmd+space
+B	1
+C	3
+WG	8
+S	1
+L	0
+GM	1
+W	1
+XE	ext:ai
+XE	ext:hex
+XE	ext:speedtest

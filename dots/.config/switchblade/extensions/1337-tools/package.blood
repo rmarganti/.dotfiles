@@ -1,0 +1,6 @@
+/// 1337 Tools plugin for Switchblade.
+Package {
+    name: "ext-1337-tools"
+    caps: []
+    deps: [Dep { name: "plugin" }]
+}

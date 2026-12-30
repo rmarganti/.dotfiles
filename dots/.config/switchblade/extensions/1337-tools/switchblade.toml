@@ -1,0 +1,30 @@
+schema = 2
+abi = 1
+slug = "1337-tools"
+title = "1337 Tools"
+version = "0.1.0"
+icon = "wrench.and.screwdriver"
+tint = "accent"
+wasm = "plugin.wasm"
+
+[capabilities]
+clipboard = "read_write"
+notify = true
+
+[[commands]]
+name = "base64-decode"
+title = "Base64 Decode"
+mode = "view"
+keywords = ["b64", "decode", "base64"]
+
+[[commands]]
+name = "base64-encode"
+title = "Base64 Encode"
+mode = "view"
+keywords = ["b64", "encode", "base64"]
+
+[[commands]]
+name = "parse-url"
+title = "Parse URL"
+mode = "view"
+keywords = ["url", "parse", "query", "params"]

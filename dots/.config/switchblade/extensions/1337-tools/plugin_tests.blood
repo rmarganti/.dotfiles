@@ -1,0 +1,39 @@
+/// Unit tests for 1337 Tools pure transforms.
+namespace _1337_tools
+
+@test
+fn base64_round_trip() {
+    let encoded = base64_encode("hello world")
+    assert(encoded == "aGVsbG8gd29ybGQ=")
+    let decoded = base64_decode(encoded)
+    assert(decoded == .Ok("hello world"))
+}
+
+@test
+fn base64_decode_invalid() {
+    let decoded = base64_decode("!!!not-base64!!!")
+    assert(decoded.is_err())
+}
+
+@test
+fn parse_url_with_repeated_params() {
+    let res = parse_url_pretty("https://example.com:8443/search?q=blood&tag=wasm&tag=cli#top")
+    match res {
+        .Ok(pretty) => {
+            assert(pretty.contains("\"Protocol\": \"https:\""))
+            assert(pretty.contains("\"Host\": \"example.com:8443\""))
+            assert(pretty.contains("\"Path\": \"/search\""))
+            assert(pretty.contains("\"Query\": \"?q=blood&tag=wasm&tag=cli\""))
+            assert(pretty.contains("\"Hash\": \"#top\""))
+            assert(pretty.contains("\"q\": \"blood\""))
+            assert(pretty.contains("\"tag\": [\n            \"wasm\",\n            \"cli\"\n        ]"))
+        }
+        .Err(msg) => panic("expected parsed url, got: $msg"),
+    }
+}
+
+@test
+fn parse_url_invalid() {
+    let res = parse_url_pretty("not a url")
+    assert(res == .Err("Invalid URL"))
+}

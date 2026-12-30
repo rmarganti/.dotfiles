@@ -1,0 +1,752 @@
+/// 1337 Tools plugin for Switchblade (base64-decode, base64-encode, parse-url).
+/// Uses split-pane List + Detail views so input lives in the top search bar,
+/// URL components and query params are individually scannable and copyable,
+/// and base64 output renders in a clean monospace detail pane with metadata.
+namespace _1337_tools
+
+@derive(Eq, Copy)
+pub enum Tool {
+    Base64Decode,
+    Base64Encode,
+    ParseUrl,
+}
+
+pub struct UrlParamEntry {
+    pub id: str
+    pub key: str
+    pub value: str
+    pub index: u64
+    pub total: u64
+}
+
+pub struct ParsedUrl {
+    pub href: str
+    pub protocol: str
+    pub origin: str
+    pub host: str
+    pub path: str
+    pub query_raw: str
+    pub query_display: str
+    pub hash_display: str
+    pub params: Vec<UrlParamEntry>
+    pub pretty_json: str
+}
+
+pub struct State {
+    pub tool: Tool = .Base64Encode
+    pub input: str = ""
+    pub seen_non_empty_query: bool = false
+    pub editing_multiline: bool = false
+    pub b64_output: str = ""
+    pub b64_error: str = ""
+    pub parsed_url: Option<ParsedUrl> = .None
+    pub url_error: str = ""
+    pub error: str = ""
+}
+
+priv fn tool_from_command(name: str) -> Tool {
+    match name {
+        "base64-decode" => .Base64Decode,
+        "parse-url" => .ParseUrl,
+        _ => .Base64Encode,
+    }
+}
+
+priv fn tool_title(tool: Tool) -> str {
+    match tool {
+        .Base64Decode => "Base64 Decode",
+        .Base64Encode => "Base64 Encode",
+        .ParseUrl => "Parse URL",
+    }
+}
+
+priv fn tool_placeholder(tool: Tool) -> str {
+    match tool {
+        .Base64Decode => "Paste or type Base64 to decode…",
+        .Base64Encode => "Type text to Base64 encode…",
+        .ParseUrl => "Paste or type a URL…",
+    }
+}
+
+priv fn single_line_preview(text: str, max_bytes: u64 = 48) -> str {
+    let normalized = text.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+    let trimmed = std.text.trim(normalized)
+    if trimmed.is_empty() {
+        return "(empty)"
+    }
+    if trimmed.len() <= max_bytes {
+        return trimmed
+    }
+    let cut = trimmed.floor_char_boundary(max_bytes)
+    "${trimmed[0..cut]}…"
+}
+
+priv fn md_fence(lang: str, content: str) -> str {
+    let fence = if content.contains("```") { "````" } else { "```" }
+    "$fence$lang\n$content\n$fence"
+}
+
+pub fn base64_encode(input: str) -> str {
+    let bytes = std.bytes.of_str(input)
+    std.enc.base64_str(bytes.view_of(), .Standard)
+}
+
+pub fn base64_decode(input: str) -> Result<str, str> {
+    let bytes = std.bytes.of_str(std.text.trim(input))
+    if bytes.is_empty() {
+        return .Ok("")
+    }
+    let decoded = match try std.enc.base64_decode_vec(bytes.view_of(), .Standard) {
+        .Ok(raw) => raw,
+        .Err(_) => return .Err("Invalid Base64"),
+    }
+    match try std.text.from_utf8(decoded) {
+        .Ok(text) => .Ok(text),
+        .Err(_) => .Err("Decoded bytes are not valid UTF-8"),
+    }
+}
+
+priv fn push_json_str(mut buf: std.bytes.Bytes, value: str) {
+    let encoded = std.json.encode<str>(value)
+    buf.push_str(encoded)
+}
+
+priv fn parse_url_structured(input: str) -> Result<Option<ParsedUrl>, str> {
+    let trimmed = std.text.trim(input)
+    if trimmed.is_empty() {
+        return .Ok(.None)
+    }
+    let url = match try std.url.parse(trimmed) {
+        .Ok(u) => u,
+        .Err(_) => return .Err("Invalid URL"),
+    }
+    let protocol = "${url.scheme}:"
+    let host = match url.port {
+        .Some(p) => "${url.host}:$p",
+        .None => url.host.clone(),
+    }
+    let origin = if host.is_empty() {
+        protocol.clone()
+    } else {
+        "${url.scheme}://$host"
+    }
+    let query_raw = match url.query {
+        .Some(q) => q.clone(),
+        .None => "",
+    }
+    let query_display = if query_raw.is_empty() { "" } else { "?$query_raw" }
+    let hash_display = match url.fragment {
+        .Some(f) => if f.is_empty() { "" } else { "#$f" },
+        .None => "",
+    }
+
+    // Collect params in order and group values by key for JSON output.
+    let raw_pairs: Vec<(str, str)> = []
+    let order: Vec<str> = []
+    let grouped: Map<str, Vec<str>> = Map.new()
+    let at: u64 = 0
+    while at < query_raw.len() {
+        let param_opt: Option<std.url.Param> = try std.url.next_param(query_raw, mut at)
+        let .Some(param) = param_opt else { break }
+        raw_pairs.push((param.key.clone(), param.value.clone()))
+        if grouped.contains(param.key) {
+            let existing = grouped.get(param.key) ?? []
+            existing.push(param.value)
+            grouped.insert(param.key, move existing)
+        } else {
+            order.push(param.key.clone())
+            let values: Vec<str> = [param.value]
+            grouped.insert(param.key, move values)
+        }
+    }
+
+    // Build flat param entries with per-key occurrence numbers (1/N) when repeated.
+    let seen_counts: Map<str, u64> = Map.new()
+    let params: Vec<UrlParamEntry> = Vec.with_capacity<UrlParamEntry>(raw_pairs.len())
+    for i in 0..raw_pairs.len() {
+        let key = raw_pairs[i].0
+        let value = raw_pairs[i].1
+        let values = grouped.get(key) ?? []
+        let total = values.len()
+        let next_idx = (seen_counts.get(key) ?? 0) + 1
+        seen_counts.insert(key.clone(), next_idx)
+        params.push(UrlParamEntry {
+            id: "param:$i",
+            key: key.clone(),
+            value: value.clone(),
+            index: next_idx,
+            total,
+        })
+    }
+
+    // Build pretty JSON matching the original Raycast extension structure.
+    let buf = std.bytes.Bytes.new()
+    buf.push_str("{\"Protocol\":")
+    push_json_str(mut buf, protocol)
+    buf.push_str(",\"Host\":")
+    push_json_str(mut buf, host)
+    buf.push_str(",\"Path\":")
+    push_json_str(mut buf, url.path)
+    buf.push_str(",\"Query\":")
+    push_json_str(mut buf, query_display)
+    buf.push_str(",\"Hash\":")
+    push_json_str(mut buf, hash_display)
+    buf.push_str(",\"Params\":{")
+    for i in 0..order.len() {
+        if i > 0 {
+            buf.push_byte(',')
+        }
+        let key = order[i]
+        push_json_str(mut buf, key)
+        buf.push_byte(':')
+        let values = grouped.get(key) ?? []
+        if values.len() == 1 {
+            push_json_str(mut buf, values[0])
+        } else {
+            buf.push_byte('[')
+            for j in 0..values.len() {
+                if j > 0 {
+                    buf.push_byte(',')
+                }
+                push_json_str(mut buf, values[j])
+            }
+            buf.push_byte(']')
+        }
+    }
+    buf.push_str("}}")
+
+    let compact = match try buf.to_str() {
+        .Ok(s) => s,
+        .Err(_) => return .Err("Failed to build JSON"),
+    }
+    let pretty_json = match try std.json.format_pretty_with(compact, std.json.PrettyOptions { indent: 2 }) {
+        .Ok(pretty) => pretty,
+        .Err(_) => compact,
+    }
+
+    .Ok(.Some(ParsedUrl {
+        href: trimmed.clone(),
+        protocol,
+        origin,
+        host,
+        path: url.path.clone(),
+        query_raw,
+        query_display,
+        hash_display,
+        params: move params,
+        pretty_json,
+    }))
+}
+
+pub fn parse_url_pretty(input: str) -> Result<str, str> {
+    match parse_url_structured(input) {
+        .Ok(.Some(parsed)) => .Ok(parsed.pretty_json),
+        .Ok(.None) => .Ok(""),
+        .Err(msg) => .Err(msg),
+    }
+}
+
+priv fn apply_input(mut s: State, input: str) {
+    s.input = input.clone()
+    match s.tool {
+        .Base64Encode => {
+            s.b64_output = base64_encode(input)
+            s.b64_error = ""
+            s.parsed_url = .None
+            s.url_error = ""
+        }
+        .Base64Decode => {
+            match base64_decode(input) {
+                .Ok(decoded) => {
+                    s.b64_output = decoded
+                    s.b64_error = ""
+                }
+                .Err(msg) => {
+                    s.b64_output = ""
+                    s.b64_error = msg
+                }
+            }
+            s.parsed_url = .None
+            s.url_error = ""
+        }
+        .ParseUrl => {
+            match parse_url_structured(input) {
+                .Ok(parsed) => {
+                    s.parsed_url = move parsed
+                    s.url_error = ""
+                }
+                .Err(msg) => {
+                    s.parsed_url = .None
+                    s.url_error = msg
+                }
+            }
+            s.b64_output = ""
+            s.b64_error = ""
+        }
+    }
+}
+
+priv fn reload_clipboard(mut s: State) needs { plugin.Clipboard } {
+    match try plugin.Clipboard.read_text() {
+        .Ok(text) => {
+            s.seen_non_empty_query = false
+            apply_input(mut s, text)
+            s.error = ""
+        }
+        .Err(_) => (),
+    }
+}
+
+priv fn copy_text(mut s: State, text: str, label: str) needs { plugin.Clipboard, plugin.Notify } {
+    if text.is_empty() {
+        return
+    }
+    match try plugin.Clipboard.copy(text) {
+        .Ok(_) => {
+            plugin.Notify.toast("Copied $label")
+            s.error = ""
+        }
+        .Err(err) => s.error = err.message("Failed to copy $label"),
+    }
+}
+
+priv fn paste_text(mut s: State, text: str, label: str) needs { plugin.Clipboard, plugin.Notify } {
+    if text.is_empty() {
+        return
+    }
+    match try plugin.Clipboard.paste(text) {
+        .Ok(_) => {
+            plugin.Notify.toast("Pasted $label")
+            s.error = ""
+        }
+        .Err(err) => s.error = err.message("Failed to paste $label"),
+    }
+}
+
+priv fn find_param(parsed: ParsedUrl, item_id: str) -> Option<UrlParamEntry> {
+    for i in 0..parsed.params.len() {
+        if parsed.params[i].id == item_id {
+            let p = parsed.params[i]
+            return .Some(UrlParamEntry {
+                id: p.id.clone(),
+                key: p.key.clone(),
+                value: p.value.clone(),
+                index: p.index,
+                total: p.total,
+            })
+        }
+    }
+    .None
+}
+
+priv fn resolve_url_copy_target(s: State, action_id: str, item_id: str) -> Option<(str, str)> {
+    let parsed = match s.parsed_url {
+        .Some(u) => u,
+        .None => return .None,
+    }
+    if action_id == "copy_json" {
+        return .Some((parsed.pretty_json.clone(), "JSON"))
+    }
+    if action_id == "copy_origin" {
+        return .Some((parsed.origin.clone(), "Origin"))
+    }
+    if action_id == "copy_pair" {
+        if find_param(parsed, item_id) is .Some(p) {
+            return .Some(("${p.key}=${p.value}", p.key))
+        }
+    }
+    if action_id == "copy_key" {
+        if find_param(parsed, item_id) is .Some(p) {
+            return .Some((p.key.clone(), "param key"))
+        }
+    }
+    match item_id {
+        "protocol" => .Some((parsed.protocol.clone(), "Protocol")),
+        "origin" => .Some((parsed.origin.clone(), "Origin")),
+        "host" => .Some((parsed.host.clone(), "Host")),
+        "path" => .Some((parsed.path.clone(), "Path")),
+        "query" => .Some((parsed.query_display.clone(), "Query")),
+        "hash" => .Some((parsed.hash_display.clone(), "Hash")),
+        "json" => .Some((parsed.pretty_json.clone(), "JSON")),
+        "href" => .Some((parsed.href.clone(), "URL")),
+        _ => {
+            if find_param(parsed, item_id) is .Some(p) {
+                .Some((p.value, p.key))
+            } else {
+                .Some((parsed.pretty_json.clone(), "JSON"))
+            }
+        }
+    }
+}
+
+pub fn on(mut s: State, ev: plugin.Event) needs { plugin.Clipboard, plugin.Notify } {
+    match ev {
+        .Launch { trigger, .. } => {
+            s.editing_multiline = false
+            s.seen_non_empty_query = false
+            match trigger {
+                .Command { name, arg } => {
+                    s.tool = tool_from_command(name)
+                    if !std.text.trim(arg).is_empty() {
+                        apply_input(mut s, arg)
+                        s.seen_non_empty_query = true
+                    } else {
+                        reload_clipboard(mut s)
+                    }
+                }
+                _ => {
+                    s.tool = .Base64Encode
+                    reload_clipboard(mut s)
+                }
+            }
+        }
+        .Query { text, composing } => {
+            if composing || s.editing_multiline {
+                return
+            }
+            if !text.is_empty() {
+                s.seen_non_empty_query = true
+                apply_input(mut s, text)
+            } else if s.seen_non_empty_query {
+                apply_input(mut s, "")
+            }
+        }
+        .Action { id, item_id } => {
+            match id {
+                "reload" => reload_clipboard(mut s),
+                "edit_multiline" => s.editing_multiline = true,
+                "switch_tool" => {
+                    let current_in = s.input.clone()
+                    s.tool = match s.tool {
+                        .Base64Encode => .Base64Decode,
+                        .Base64Decode => .Base64Encode,
+                        .ParseUrl => .ParseUrl,
+                    }
+                    apply_input(mut s, current_in)
+                }
+                "copy_output" => copy_text(mut s, s.b64_output, "Output"),
+                "paste_output" => paste_text(mut s, s.b64_output, "Output"),
+                "copy_input" => copy_text(mut s, s.input, "Input"),
+                _ => {
+                    if s.tool is .ParseUrl {
+                        if resolve_url_copy_target(s, id, item_id) is .Some(target) {
+                            copy_text(mut s, target.0, target.1)
+                        }
+                    } else if id == "copy" {
+                        copy_text(mut s, s.b64_output, "Output")
+                    }
+                }
+            }
+        }
+        .FieldChange { id, value } => {
+            if s.editing_multiline && id == "input" {
+                if value is .Text(text) {
+                    apply_input(mut s, text)
+                }
+            }
+        }
+        .Submit { fields } => {
+            if s.editing_multiline {
+                for i in 0..fields.len() {
+                    if fields[i].id == "input" {
+                        if fields[i].value is .Text(text) {
+                            apply_input(mut s, text)
+                        }
+                    }
+                }
+                s.editing_multiline = false
+            } else if !(s.tool is .ParseUrl) {
+                copy_text(mut s, s.b64_output, "Output")
+            }
+        }
+        .Back => {
+            if s.editing_multiline {
+                s.editing_multiline = false
+            }
+        }
+        .Refresh { .. } => reload_clipboard(mut s),
+        _ => (),
+    }
+}
+
+priv fn url_metadata(parsed: ParsedUrl) -> Vec<plugin.MetaRow> {
+    let rows: Vec<plugin.MetaRow> = [
+        plugin.meta("Protocol", parsed.protocol, icon: "lock.shield"),
+        plugin.meta("Host", if parsed.host.is_empty() { "(none)" } else { parsed.host }, icon: "server.rack"),
+        plugin.meta("Path", if parsed.path.is_empty() { "/" } else { parsed.path }, icon: "folder"),
+    ]
+    if !parsed.query_display.is_empty() {
+        rows.push(plugin.meta("Params", "${parsed.params.len()}", icon: "key"))
+    }
+    if !parsed.hash_display.is_empty() {
+        rows.push(plugin.meta("Hash", parsed.hash_display, icon: "number"))
+    }
+    rows
+}
+
+priv fn url_item_detail(heading: str, value: str, pretty_json: str) -> str {
+    let value_block = md_fence("", value)
+    let json_block = md_fence("json", pretty_json)
+    "### $heading\n$value_block\n\n### Full JSON\n$json_block"
+}
+
+priv fn draw_parse_url(s: State) -> plugin.View {
+    let global_actions: Vec<plugin.Action> = [
+        plugin.action("copy_json", "Copy Full JSON", icon: "curlybraces", shortcut: "primary+shift+c"),
+        plugin.action("copy_origin", "Copy Origin", icon: "globe"),
+        plugin.action("reload", "Reload from Clipboard", icon: "arrow.clockwise", shortcut: "primary+r"),
+        plugin.action("edit_multiline", "Edit Input…", icon: "square.and.pencil", shortcut: "primary+e"),
+    ]
+
+    let parsed = match s.parsed_url {
+        .Some(u) => u,
+        .None => {
+            let empty_title = if s.url_error.is_empty() { "Paste or type a URL" } else { s.url_error.clone() }
+            let empty_msg = if s.url_error.is_empty() {
+                "Type in the search bar above, or press ⌘R to read from clipboard."
+            } else {
+                "Check the URL syntax in the search bar above."
+            }
+            let empty_icon = if s.url_error.is_empty() { "link" } else { "exclamationmark.triangle.fill" }
+            return plugin.list(
+                placeholder: tool_placeholder(s.tool),
+                filter: .Plugin,
+                error: s.error.clone(),
+                empty: .Some(plugin.empty(empty_title, icon: empty_icon, message: empty_msg)),
+                actions: global_actions,
+            )
+        }
+    }
+
+    let meta = url_metadata(parsed)
+    let components: Vec<plugin.ListItem> = [
+        plugin.item("host", "Host",
+            subtitle: if parsed.host.is_empty() { "(none)" } else { parsed.host.clone() },
+            icon: "server.rack",
+            tint: "purple",
+            detail: url_item_detail("Host", parsed.host, parsed.pretty_json),
+            metadata: meta.clone(),
+            actions: [plugin.action("copy", "Copy Host", icon: "doc.on.doc")]),
+        plugin.item("path", "Path",
+            subtitle: if parsed.path.is_empty() { "(empty)" } else { parsed.path.clone() },
+            icon: "folder",
+            tint: "blue",
+            detail: url_item_detail("Path", parsed.path, parsed.pretty_json),
+            metadata: meta.clone(),
+            actions: [plugin.action("copy", "Copy Path", icon: "doc.on.doc")]),
+    ]
+
+    if !parsed.query_display.is_empty() {
+        components.push(plugin.item("query", "Query",
+            subtitle: parsed.query_display.clone(),
+            icon: "questionmark.bubble",
+            tint: "amber",
+            detail: url_item_detail("Query", parsed.query_display, parsed.pretty_json),
+            metadata: meta.clone(),
+            actions: [plugin.action("copy", "Copy Query", icon: "doc.on.doc")]))
+    }
+
+    if !parsed.hash_display.is_empty() {
+        components.push(plugin.item("hash", "Hash",
+            subtitle: parsed.hash_display.clone(),
+            icon: "number",
+            tint: "pink",
+            detail: url_item_detail("Hash", parsed.hash_display, parsed.pretty_json),
+            metadata: meta.clone(),
+            actions: [plugin.action("copy", "Copy Hash", icon: "doc.on.doc")]))
+    }
+
+    components.push(plugin.item("protocol", "Protocol",
+        subtitle: parsed.protocol.clone(),
+        icon: "lock.shield",
+        tint: "teal",
+        detail: url_item_detail("Protocol", parsed.protocol, parsed.pretty_json),
+        metadata: meta.clone(),
+        actions: [plugin.action("copy", "Copy Protocol", icon: "doc.on.doc")]))
+
+    components.push(plugin.item("origin", "Origin",
+        subtitle: parsed.origin.clone(),
+        icon: "globe",
+        tint: "blue",
+        detail: url_item_detail("Origin", parsed.origin, parsed.pretty_json),
+        metadata: meta.clone(),
+        actions: [plugin.action("copy", "Copy Origin", icon: "doc.on.doc")]))
+
+    components.push(plugin.item("json", "Full JSON",
+        subtitle: "Copy formatted JSON",
+        icon: "curlybraces",
+        tint: "teal",
+        detail: "### Formatted JSON\n${md_fence("json", parsed.pretty_json)}",
+        metadata: meta.clone(),
+        actions: [plugin.action("copy_json", "Copy JSON", icon: "doc.on.doc")]))
+
+    let sections: Vec<plugin.Section> = [plugin.section("Components", components)]
+
+    if !parsed.params.is_empty() {
+        let param_items: Vec<plugin.ListItem> = Vec.with_capacity<plugin.ListItem>(parsed.params.len())
+        for i in 0..parsed.params.len() {
+            let p = parsed.params[i]
+            let acc = if p.total > 1 { "${p.index}/${p.total}" } else { "" }
+            let param_meta: Vec<plugin.MetaRow> = [
+                plugin.meta("Key", p.key, icon: "key"),
+                plugin.meta("Value", if p.value.is_empty() { "(empty)" } else { p.value }, icon: "doc.text"),
+            ]
+            if p.total > 1 {
+                param_meta.push(plugin.meta("Occurrence", "${p.index} of ${p.total}", icon: "number"))
+            }
+            param_meta.push(plugin.meta_sep())
+            param_meta.push(plugin.meta("Host", parsed.host, icon: "server.rack"))
+            param_items.push(plugin.item(p.id, p.key,
+                subtitle: if p.value.is_empty() { "(empty)" } else { p.value.clone() },
+                accessory: acc,
+                icon: "key",
+                tint: "amber",
+                detail: url_item_detail("Param · ${p.key}", p.value, parsed.pretty_json),
+                metadata: move param_meta,
+                actions: [
+                    plugin.action("copy", "Copy Value", icon: "doc.on.doc"),
+                    plugin.action("copy_pair", "Copy key=value", icon: "link"),
+                    plugin.action("copy_key", "Copy Key", icon: "key"),
+                ]))
+        }
+        sections.push(plugin.section("Query Params", param_items))
+    }
+
+    plugin.list(
+        placeholder: tool_placeholder(s.tool),
+        filter: .Plugin,
+        detail: true,
+        error: s.error.clone(),
+        sections: move sections,
+        actions: global_actions,
+    )
+}
+
+priv fn draw_base64(s: State) -> plugin.View {
+    let is_decode = s.tool is .Base64Decode
+    let mode_label = if is_decode { "Base64 Decode" } else { "Base64 Encode" }
+    let switch_label = if is_decode { "Encode this instead" } else { "Decode this instead" }
+    let status_text = if !s.b64_error.is_empty() {
+        "Error"
+    } else if s.input.is_empty() {
+        "Waiting for input"
+    } else if is_decode {
+        "Valid UTF-8"
+    } else {
+        "Standard Base64"
+    }
+
+    let meta: Vec<plugin.MetaRow> = [
+        plugin.meta("Mode", mode_label, icon: "chevron.left.forwardslash.chevron.right"),
+        plugin.meta("Input", "${s.input.len()} bytes", icon: "doc.text"),
+        plugin.meta("Output", "${s.b64_output.len()} bytes", icon: "doc.on.doc"),
+        plugin.meta("Status", status_text, icon: if s.b64_error.is_empty() { "checkmark.circle.fill" } else { "exclamationmark.triangle.fill" }),
+    ]
+
+    let output_detail = if !s.b64_error.is_empty() {
+        "### Decode Error\n${s.b64_error}\n\n### Input\n${md_fence("", s.input)}"
+    } else if s.input.is_empty() {
+        "### $mode_label\nType in the search bar above, press `⌘R` to load from clipboard, or press `⌘E` for multiline input."
+    } else {
+        "### Output\n${md_fence("", s.b64_output)}"
+    }
+
+    let input_detail = if s.input.is_empty() {
+        "### Input\n*(empty)*"
+    } else {
+        "### Input\n${md_fence("", s.input)}"
+    }
+
+    let result_items: Vec<plugin.ListItem> = [
+        plugin.item("output", if s.b64_error.is_empty() { "Copy Output" } else { s.b64_error.clone() },
+            subtitle: if s.b64_error.is_empty() { single_line_preview(s.b64_output) } else { "Check Base64 input" },
+            icon: if s.b64_error.is_empty() { "chevron.left.forwardslash.chevron.right" } else { "exclamationmark.triangle.fill" },
+            tint: if s.b64_error.is_empty() { "teal" } else { "red" },
+            detail: output_detail.clone(),
+            metadata: meta.clone(),
+            actions: [
+                plugin.action("copy_output", "Copy Output", icon: "doc.on.doc"),
+                plugin.action("paste_output", "Paste Output", icon: "doc.on.clipboard"),
+            ]),
+        plugin.item("input", "Copy Input",
+            subtitle: single_line_preview(s.input),
+            icon: "doc.text",
+            tint: "blue",
+            detail: input_detail,
+            metadata: meta.clone(),
+            actions: [
+                plugin.action("copy_input", "Copy Input", icon: "doc.on.doc"),
+            ]),
+    ]
+
+    let action_items: Vec<plugin.ListItem> = [
+        plugin.item("paste", "Paste Output",
+            subtitle: "Paste into frontmost app",
+            icon: "doc.on.clipboard",
+            detail: output_detail.clone(),
+            metadata: meta.clone(),
+            actions: [plugin.action("paste_output", "Paste Output", icon: "doc.on.clipboard")]),
+        plugin.item("switch", switch_label,
+            subtitle: "Keep current text & flip mode",
+            icon: "arrow.left.arrow.right",
+            tint: "purple",
+            detail: output_detail.clone(),
+            metadata: meta.clone(),
+            actions: [plugin.action("switch_tool", switch_label, icon: "arrow.left.arrow.right")]),
+        plugin.item("reload", "Reload from Clipboard",
+            subtitle: "Read latest clipboard text",
+            icon: "arrow.clockwise",
+            detail: output_detail.clone(),
+            metadata: meta.clone(),
+            actions: [plugin.action("reload", "Reload from Clipboard", icon: "arrow.clockwise", shortcut: "primary+r")]),
+        plugin.item("edit", "Edit Multiline Input…",
+            subtitle: "Open editor for long or multi-line text",
+            icon: "square.and.pencil",
+            detail: output_detail,
+            metadata: meta,
+            actions: [plugin.action("edit_multiline", "Edit Multiline Input…", icon: "square.and.pencil", shortcut: "primary+e")]),
+    ]
+
+    let global_actions: Vec<plugin.Action> = [
+        plugin.action("copy_output", "Copy Output", icon: "doc.on.doc"),
+        plugin.action("paste_output", "Paste Output", icon: "doc.on.clipboard"),
+        plugin.action("switch_tool", switch_label, icon: "arrow.left.arrow.right"),
+        plugin.action("reload", "Reload from Clipboard", icon: "arrow.clockwise", shortcut: "primary+r"),
+        plugin.action("edit_multiline", "Edit Multiline Input…", icon: "square.and.pencil", shortcut: "primary+e"),
+    ]
+
+    plugin.list(
+        placeholder: tool_placeholder(s.tool),
+        filter: .Plugin,
+        detail: true,
+        error: s.error.clone(),
+        sections: [
+            plugin.section(mode_label, result_items),
+            plugin.section("Tools", action_items),
+        ],
+        actions: global_actions,
+    )
+}
+
+pub fn draw(s: State) -> plugin.View {
+    if s.editing_multiline {
+        return plugin.form(
+            [
+                .TextArea {
+                    id: "input",
+                    label: "Text",
+                    placeholder: tool_placeholder(s.tool),
+                    value: s.input.clone(),
+                    error: if s.tool is .ParseUrl { s.url_error.clone() } else { s.b64_error.clone() },
+                },
+            ],
+            title: "${tool_title(s.tool)} · Edit Input",
+            submit_label: "Done",
+            can_go_back: true,
+        )
+    }
+    match s.tool {
+        .ParseUrl => draw_parse_url(s),
+        _ => draw_base64(s),
+    }
+}
